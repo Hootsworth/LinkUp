@@ -13,7 +13,7 @@
   <div class="landing-container">
 
     <header class="landing-header">
-      <div class="logo" onclick="window.location.hash = '#home';" style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+      <div class="logo" onclick="window.location.hash = '#home';">
         <img src="logo.png" alt="LinkUp" class="logo-icon" style="width: 24px; height: 24px; border-radius: 4px;">
         <span style="font-weight: 600; font-size: 18px; letter-spacing: -0.5px; text-transform: none;">linkup</span>
       </div>
@@ -62,8 +62,8 @@
                 <div class="mock-content">
                   <div class="mock-pairing-box">
                     <span class="mock-eyebrow">Host Session Active</span>
-                    <div class="mock-code">482 917</div>
-                    <span class="mock-ip">Host IP: 192.168.1.108</span>
+                    <div class="mock-code" style="font-size: 20px; letter-spacing: 0.5px; margin: 16px 0;">crane-yellow-sunset</div>
+                    <span class="mock-ip">Zero-configuration connection phrase</span>
                     <div class="mock-pulse-dot"></div>
                   </div>
                 </div>
@@ -79,7 +79,7 @@
                 <h3>macOS (Apple Silicon)</h3>
                 <p>M1 / M2 / M3 processors</p>
               </div>
-              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.3.0/LinkUp_0.3.0_aarch64.dmg"
+              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.4.1/LinkUp_0.4.1_aarch64.dmg"
                 class="btn btn-ghost btn-full">Download DMG</a>
             </div>
 
@@ -88,7 +88,7 @@
                 <h3>macOS (Intel Core)</h3>
                 <p>Intel-based Mac computers</p>
               </div>
-              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.3.0/LinkUp_0.3.0_x64.dmg"
+              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.4.1/LinkUp_0.4.1_x64.dmg"
                 class="btn btn-ghost btn-full">Download DMG</a>
             </div>
 
@@ -97,7 +97,7 @@
                 <h3>Windows 10 / 11</h3>
                 <p>64-bit installer setup</p>
               </div>
-              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.3.0/LinkUp_0.3.0_x64-setup.exe"
+              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.4.1/LinkUp_0.4.1_x64-setup.exe"
                 class="btn btn-ghost btn-full">Download EXE</a>
             </div>
 
@@ -106,124 +106,11 @@
                 <h3>Linux (Ubuntu / Debian)</h3>
                 <p>64-bit Debian package</p>
               </div>
-              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.3.0/linkup_0.3.0_amd64.deb"
+              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.4.1/linkup_0.4.1_amd64.deb"
                 class="btn btn-ghost btn-full">Download DEB</a>
             </div>
           </div>
           
-          <!-- WebRTC Simulator Section -->
-          <div class="simulator-wrapper" style="margin-top: 64px; margin-bottom: 32px; padding: 32px; background: rgba(28, 28, 28, 0.015); border: 1px solid var(--border-light); border-radius: var(--radius-container);">
-            <h3 style="text-align: center; font-size: 20px; font-weight: 500; color: var(--charcoal); margin-bottom: 24px; font-family: var(--font-display);">Interactive Connection Simulator</h3>
-            
-            <div class="simulator-grid" style="display: flex; gap: 32px; justify-content: space-between; align-items: center; position: relative;">
-              <!-- Client Screen -->
-              <div class="sim-card sim-client" style="flex: 1; min-height: 240px; background: var(--off-white); border: 1px solid var(--border-light); border-radius: var(--radius-card); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--shadow-inset); transition: all 0.3s ease;">
-                <div style="font-weight: 500; font-size: 14px; color: var(--text-muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                  <span>Client (Macbook)</span>
-                  <span class="sim-badge" style="background: rgba(28,28,28,0.06); padding: 2px 6px; border-radius: 4px; font-size: 11px;">Disconnected</span>
-                </div>
-                <div class="sim-screen-content" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(28,28,28,0.01); border: 1px dashed var(--border-light); border-radius: var(--radius-micro); padding: 16px; position: relative; overflow: hidden;">
-                  <div class="sim-passcode-box" style="font-size: 24px; font-weight: 600; letter-spacing: 2px; color: var(--charcoal); font-family: var(--font-mono); opacity: 0.1; transition: opacity 0.5s ease;">------</div>
-                  <div class="sim-client-status" style="font-size: 13px; color: var(--text-muted); margin-top: 8px; text-align: center;">Enter pairing passcode to start</div>
-                </div>
-              </div>
-
-              <!-- Connection Pipeline -->
-              <div class="sim-pipeline" style="width: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;">
-                <svg width="100" height="40" viewBox="0 0 100 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path id="pipeline-path" d="M10 20H90" stroke="#eceae4" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/>
-                  <circle id="pipeline-pulse" cx="10" cy="20" r="4" fill="#2e7d32" style="display: none; offset-path: path('M10 20H90'); animation: move-pulse 1.5s infinite linear;"/>
-                </svg>
-                <div id="pipeline-status" style="font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); text-align: center; margin-top: 4px; min-height: 16px;">Offline</div>
-              </div>
-
-              <!-- Host Screen -->
-              <div class="sim-card sim-host" style="flex: 1; min-height: 240px; background: var(--off-white); border: 1px solid var(--border-light); border-radius: var(--radius-card); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--shadow-inset); transition: all 0.3s ease;">
-                <div style="font-weight: 500; font-size: 14px; color: var(--text-muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                  <span>Host (Windows PC)</span>
-                  <span class="sim-host-ip" style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted);">192.168.1.72</span>
-                </div>
-                <div class="sim-screen-content-host" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(28,28,28,0.01); border: 1px dashed var(--border-light); border-radius: var(--radius-micro); padding: 16px; overflow: hidden; position: relative;">
-                  <div class="sim-host-code" style="font-size: 24px; font-weight: 600; color: var(--charcoal); font-family: var(--font-mono); letter-spacing: 2px;">584921</div>
-                  <div class="sim-host-status" style="font-size: 13px; color: var(--text-muted); margin-top: 8px; text-align: center;">Listening for client pairing...</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Simulator Control Button -->
-            <div style="text-align: center; margin-top: 24px;">
-              <button id="btn-run-sim" class="btn" style="padding: 10px 24px; font-size: 14px; background: var(--charcoal); color: var(--off-white); border-radius: var(--radius-btn); cursor: pointer; border: none; font-family: var(--font-display);">
-                Launch Connection Simulation
-              </button>
-            </div>
-          </div>
-
-          <style>
-            @keyframes sim-pulse-path {
-              0% { stroke-dashoffset: 24; }
-              100% { stroke-dashoffset: 0; }
-            }
-            @keyframes move-pulse {
-              0% { offset-distance: 0%; opacity: 0; }
-              10% { opacity: 1; }
-              90% { opacity: 1; }
-              100% { offset-distance: 100%; opacity: 0; }
-            }
-            @keyframes scroll-bg {
-              0% { transform: translateY(0); }
-              50% { transform: translateY(-40%); }
-              100% { transform: translateY(0); }
-            }
-            .pulse-active {
-              stroke: #2e7d32 !important;
-              animation: sim-pulse-path 1s infinite linear;
-            }
-            .scrolling-desktop {
-              width: 100%;
-              height: 100%;
-              position: absolute;
-              top: 0;
-              left: 0;
-              background: linear-gradient(135deg, #1c1c1c 0%, #2a2a2a 100%);
-              border-radius: var(--radius-micro);
-              display: flex;
-              flex-direction: column;
-              padding: 8px;
-              color: rgba(255,255,255,0.7);
-              font-size: 10px;
-              overflow: hidden;
-            }
-            .scrolling-desktop-content {
-              animation: scroll-bg 10s infinite linear;
-              display: flex;
-              flex-direction: column;
-              gap: 8px;
-            }
-            .scrolling-desktop .desktop-card {
-              background: rgba(255,255,255,0.08);
-              border: 1px solid rgba(255,255,255,0.1);
-              border-radius: 4px;
-              padding: 8px;
-              text-align: left;
-            }
-            .sim-hud-stats {
-              display: grid;
-              grid-template-columns: repeat(3, 1fr);
-              gap: 4px;
-              font-family: var(--font-mono);
-              font-size: 9px;
-              background: rgba(28,28,28,0.9);
-              color: #4caf50;
-              padding: 4px;
-              border-radius: 4px;
-              position: absolute;
-              bottom: 4px;
-              left: 4px;
-              right: 4px;
-              z-index: 10;
-              border: 1px solid rgba(255,255,255,0.1);
-            }
-          </style>
           
           <div style="text-align: center; margin-top: 32px; font-family: var(--font-mono); font-size: 14px; color: var(--muted);">
             Or install via Homebrew: <code style="background: rgba(28, 28, 28, 0.04); padding: 4px 8px; border-radius: 4px; color: var(--ink); border: 1px solid #eceae4;">brew install hootsworth/tap/linkup</code>
@@ -293,6 +180,41 @@
           <p class="features-lead" style="margin-bottom: 40px;">Changelog and release notes for all LinkUp software versions.</p>
 
           <div class="release-changelog" style="display: flex; flex-direction: column; gap: 48px; text-align: left; width: 100%;">
+            <!-- v0.4.1 Release Notes -->
+            <div class="release-version" style="border-bottom: 1px solid var(--hairline-strong); padding-bottom: 32px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
+                <h3 style="font-family: var(--font-display); font-size: 28px; font-weight: 500; color: var(--ink); margin: 0;">v0.4.1 (Mnemonic Passphrase Connection Implementation Release)</h3>
+                <span style="font-family: var(--font-mono); font-size: 12px; color: var(--muted);">July 6, 2026</span>
+              </div>
+              <p style="font-size: 15px; color: var(--body); line-height: 1.6; margin-bottom: 18px;">
+                This release implements the connection phrase method, replacing the legacy 6-digit numeric pairing code and IP address input fields with a user-friendly centered passphrase text input.
+              </p>
+              <h4 style="font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px;">Key Updates:</h4>
+              <ul style="padding-left: 20px; color: var(--body); font-size: 14px; line-height: 1.8; display: flex; flex-direction: column; gap: 8px; margin-bottom: 0;">
+                <li><strong>Mnemonic Passphrase Connection:</strong> Realized the 3-word passphrase connection scheme (`crane-yellow-sunset`) by replacing direct IP inputs and code slots with a styled, centered input field.</li>
+                <li><strong>Mnemonic Generator:</strong> Hosts automatically generate a random, memorable 3-word phrase from a curated dictionary of 40 unique English words on host startup.</li>
+                <li><strong>Safe Slicing & Backwards Compatibility:</strong> Upgraded the client status panels and connection logs to format and handle both legacy 6-digit codes and new 3-word phrases gracefully.</li>
+              </ul>
+            </div>
+
+            <!-- v0.4.0 Release Notes -->
+            <div class="release-version" style="border-bottom: 1px solid var(--hairline-strong); padding-bottom: 32px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
+                <h3 style="font-family: var(--font-display); font-size: 28px; font-weight: 500; color: var(--ink); margin: 0;">v0.4.0 (Milestone 3 Traversal & Multi-Monitor Layouts Release)</h3>
+                <span style="font-family: var(--font-mono); font-size: 12px; color: var(--muted);">July 6, 2026</span>
+              </div>
+              <p style="font-size: 15px; color: var(--body); line-height: 1.6; margin-bottom: 18px;">
+                This release implements Milestone 3 features, enabling symmetric NAT traversal configuration, side-by-side / PiP multi-monitor viewports, native window fullscreening, and introduces a zero-configuration mnemonic connection phrase method.
+              </p>
+              <h4 style="font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px;">Key Updates:</h4>
+              <ul style="padding-left: 20px; color: var(--body); font-size: 14px; line-height: 1.8; display: flex; flex-direction: column; gap: 8px; margin-bottom: 0;">
+                <li><strong>TURN Traversal Settings:</strong> Added a profile selector in settings for STUN-Only, Community TURN Relay, or Custom TURN server configurations to ensure connectivity behind strict symmetric NAT firewalls.</li>
+                <li><strong>Multi-Monitor Layouts:</strong> Full support for streaming secondary monitors side-by-side or picture-in-picture, including hover coordinate translation for keyboard/mouse inputs targeting either active screen.</li>
+                <li><strong>Native Fullscreen Option:</strong> A toggle in the client workspace requests full operating-system level screen coverage (hiding taskbars, docks, and system borders).</li>
+                <li><strong>Passphrase Connection:</strong> Introduced a conceptual 3-word passphrase system (`crane-yellow-sunset`) for secure, user-friendly device pairings replacing numeric code and IP input fields.</li>
+              </ul>
+            </div>
+
             <!-- v0.3.0 Release Notes -->
             <div class="release-version" style="border-bottom: 1px solid var(--hairline-strong); padding-bottom: 32px;">
               <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">

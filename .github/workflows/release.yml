@@ -1,54 +1,107 @@
 name: Release
-
 on:
   push:
-    tags:
-      - 'v*'
-
-env:
-  MACOSX_DEPLOYMENT_TARGET: '13.0'
-
+    branches: ['codex/release-*']
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  release:
-    permissions:
-      contents: write
+  build:
     strategy:
       fail-fast: false
       matrix:
-        platform: [macos-latest, ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.platform }}
+        include:
+          - { runner: macos-latest, target: aarch64-apple-darwin, bundles: 'app,dmg', arch: aarch64 }
+          - { runner: macos-latest, target: x86_64-apple-darwin, bundles: 'app,dmg', arch: x64 }
+          - { runner: windows-latest, target: x86_64-pc-windows-msvc, bundles: nsis, arch: x64 }
+          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: 'deb,appimage', arch: amd64 }
+    runs-on: ${{ matrix.runner }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Install dependencies (Ubuntu only)
-        if: matrix.platform == 'ubuntu-latest'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils libxtst-dev libx11-dev libxdo-dev xclip
-
-      - name: Install JS dependencies
-        run: npm ci
-
-      - name: Test protocol and streaming
-        run: npm test
-
-      - name: Build Tauri App
-        uses: tauri-apps/tauri-action@v0
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils libxtst-dev libx11-dev libxdo-dev xclip libfuse2t64
+      - run: npm ci
+      - run: npm test
+      - name: Build and sign
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MACOSX_DEPLOYMENT_TARGET: '13.0'
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.LINKUP_UPDATER_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        shell: bash
+        run: |
+          set -eu
+          test -n "$TAURI_SIGNING_PRIVATE_KEY"
+          npm run tauri build -- --ci --target "$TARGET" --bundles "${{ matrix.bundles }}" -- --locked
+          base="src-tauri/target/$TARGET/release/bundle"
+          mkdir -p dist
+          package() {
+            cp "$1" "dist/$2"
+            if [ -f "$1.sig" ]; then
+              cp "$1.sig" "dist/$2.sig"
+            else
+              npm run tauri signer sign -- "dist/$2" >/dev/null
+            fi
+          }
+          case "$RUNNER_OS" in
+            macOS)
+              cp "$base"/dmg/*.dmg "dist/LinkUp_$ARCH.dmg"
+              package "$base"/macos/*.app.tar.gz "LinkUp_$ARCH.app.tar.gz" ;;
+            Windows) package "$base"/nsis/*.exe LinkUp_x64-setup.exe ;;
+            Linux)
+              package "$base"/deb/*.deb LinkUp_amd64.deb
+              package "$base"/appimage/*.AppImage LinkUp_amd64.AppImage ;;
+          esac
+      - uses: actions/upload-artifact@v4
         with:
-          tagName: v__VERSION__
-          releaseName: 'LinkUp v__VERSION__'
-          releaseBody: 'Direct P2P Remote Desktop client installers.'
-          releaseDraft: true
-          prerelease: false
+          name: package-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5
+  assemble:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+      - run: node scripts/release.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: dist/
+          retention-days: 5
+      - name: Publish complete stable tag
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then exit 0; fi
+          last=$(gh release view --json tagName --jq .tagName)
+          test "$(printf '%s\n' "$last" "$GITHUB_REF_NAME" | sort -V | tail -1)" = "$GITHUB_REF_NAME"
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest --title "LinkUp $GITHUB_REF_NAME" --notes-file "releases/$GITHUB_REF_NAME.md"

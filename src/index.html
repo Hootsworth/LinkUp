@@ -13,7 +13,7 @@
     <header class="app-header">
       <div class="logo" style="display: flex; align-items: center; gap: 8px;">
         <img src="logo.png" alt="LinkUp" class="logo-mark">
-        <span>linkup</span><small>v0.9</small>
+        <span>linkup</span><small>v1.0</small>
       </div>
       
       <div class="header-actions">
@@ -130,7 +130,7 @@
               <svg viewBox="0 0 44 44"><path d="M14 12l8 22 3-9 9-3Z" fill="currentColor"/></svg>
             </div>
             <h2>Connect to a device</h2>
-            <p>Find a nearby computer or enter a six-digit code from your host.</p>
+            <p>Find a nearby computer or enter a code or phrase from your host.</p>
             <button class="btn card-btn btn-secondary">Connect <span aria-hidden="true">→</span></button>
           </article>
         </div>
@@ -182,23 +182,12 @@
         <div class="glass-panel">
           <div class="welcome-eyebrow" style="text-align: center;">Viewer session</div>
           <h2>Connect to a device</h2>
-          <p class="panel-desc">Enter the six-digit code shown on the host.</p>
+          <p class="panel-desc">Enter the code or three words shown on the host.</p>
 
           <div class="form-group" style="display: flex; flex-direction: column; align-items: center; margin-bottom: 24px;">
             <label style="margin-bottom: 12px;">Connection Code</label>
-            <div class="segmented-code-container" id="segmented-code-container">
-              <input type="text" id="input-host-code" aria-label="Host connection code" class="hidden-code-input" maxlength="7" inputmode="numeric" pattern="\d*" autocomplete="off">
-              <div class="code-slot-grid">
-                <div class="code-slot">-</div>
-                <div class="code-slot">-</div>
-                <div class="code-slot">-</div>
-                <div class="code-slot">-</div>
-                <div class="code-slot">-</div>
-                <div class="code-slot">-</div>
-              </div>
-            </div>
+            <input type="text" maxlength="36" autocomplete="off" autocapitalize="none" spellcheck="false" id="input-host-code" aria-label="Connection code or phrase" placeholder="123 456 or crane-yellow-sunset">
           </div>
-
           <div class="button-row" style="margin-bottom:12px">
             <select id="nearby" aria-label="Nearby hosts" style="flex:1"></select>
             <button class="btn btn-secondary btn-sm" id="rescan">Refresh</button>
@@ -301,6 +290,12 @@
           <p class="panel-desc">Leave these fields empty for local pairing.</p>
 
           <div class="settings-panel-grid">
+            <div class="form-group"><label for="pair-style">Host pairing</label>
+              <select id="pair-style"><option value="digits">Six digits</option><option value="phrase">Three words</option></select>
+            </div>
+            <div class="form-group"><label for="relay-style">Network profile</label>
+              <select id="relay-style"><option value="direct">Direct (STUN)</option><option value="custom">Custom TURN</option></select>
+            </div>
             <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
               <label for="input-sig-url">Signaling Server URL</label>
               <input type="text" id="input-sig-url" placeholder="wss://… (blank for LAN only)">
@@ -320,8 +315,10 @@
             <p class="info-help" style="grid-column:span 2">Use the system picker to choose your primary screen when accepting a viewer. During a session you can share one additional screen for viewing.</p>
           </div>
 
+          <label class="checkbox-label"><input type="checkbox" id="auto-install"> Install signed updates and restart automatically when idle</label>
+          <p id="update-status" class="info-help" role="status"></p>
           <div class="settings-footer" style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--hairline-strong); padding-top: 20px; margin-top: 24px;">
-            <span class="settings-version">v0.9.0</span>
+            <button id="check-updates" class="btn btn-secondary btn-sm">Check for updates</button>
             <div class="button-row" style="display: flex; gap: 8px; width: auto;">
               <button class="btn btn-secondary" id="btn-settings-back">Back</button>
               <button class="btn" id="btn-save-settings">Save Settings</button>

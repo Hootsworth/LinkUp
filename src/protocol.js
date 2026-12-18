@@ -5,6 +5,12 @@ const LinkProtocol = (() => {
     return String(100000 + value[0] % 900000);
   }
 
+  const words = ("crane yellow sunset ocean breeze mountain forest river glacier desert cactus canyon meadow valley spring autumn winter summer canopy pebble shadow light aurora comet galaxy nebula planet crater crescent horizon summit tundra island lagoon harbor anchor compass beacon voyage safari maple pine glass oak amber cloud morning velvet delta cedar hail silver coral plum jade indigo green rose flame opal ivory birch blue stone ember rain sand grass swift robin elm golden atlas cedarwood moss mint trail hill fern solar willow grove raven pearl wave brook cave sky field lake reed shell coralwood moon dawn dove frost iris lotus polar pond pinecone ash flint beach apple leaf peach snow fox bear lion wind bell orchid echo thorn linen rust quiet tide arch bay star dawnlight dune sun kite sail copper violet owl falcon").split(" ");
+  function phrase() {
+    const ids = crypto.getRandomValues(new Uint16Array(3));
+    return Array.from(ids, id => words[Math.floor(id * words.length / 65536)]).join("-");
+  }
+
   function endpoint(value) {
     const url = new URL(value);
     const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
@@ -43,6 +49,6 @@ const LinkProtocol = (() => {
       Backquote:192, BracketLeft:219, Backslash:220, BracketRight:221, Quote:222
     })[code];
   }
-  return { code, endpoint, fingerprint, contentRect, key };
+  return { code, phrase, endpoint, fingerprint, contentRect, key };
 })();
 if (typeof module !== "undefined") module.exports = LinkProtocol;

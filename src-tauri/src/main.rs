@@ -13,171 +13,68 @@ mod lan;
 static CAPTURE_RUNNING: LazyLock<Arc<AtomicBool>> =
     LazyLock::new(|| Arc::new(AtomicBool::new(false)));
 static CAPTURE_SLEEP_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(33);
-// AUTO-UPDATER STRUCTURES & LOGIC
-// ----------------------------------------------------
-fn is_newer(latest: &str, current: &str) -> bool {
-    let latest_parts: Vec<&str> = latest.split('.').collect();
-    let current_parts: Vec<&str> = current.split('.').collect();
-    for i in 0..std::cmp::min(latest_parts.len(), current_parts.len()) {
-        let l = latest_parts[i].parse::<i32>().unwrap_or(0);
-        let c = current_parts[i].parse::<i32>().unwrap_or(0);
-        if l > c {
-            return true;
-        }
-        if l < c {
-            return false;
-        }
+use tauri_plugin_updater::{Update, UpdaterExt};
+
+async fn stable_update(app: &tauri::AppHandle) -> Result<Option<Update>, String> {
+    let updater = app
+        .updater_builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    let expected = format!(
+        "https://github.com/Hootsworth/LinkUp/releases/download/v{}/",
+        update.version
+    );
+    if update.version.contains(['-', '+']) || !update.download_url.as_str().starts_with(&expected) {
+        return Err("Invalid stable release manifest".into());
     }
-    latest_parts.len() > current_parts.len()
-}
-
-#[derive(serde::Deserialize, Clone)]
-struct GithubAsset {
-    name: String,
-    browser_download_url: String,
-}
-
-#[derive(serde::Deserialize, Clone)]
-struct GithubRelease {
-    tag_name: String,
-    body: String,
-    assets: Vec<GithubAsset>,
+    Ok(Some(update))
 }
 
 #[tauri::command]
-async fn check_for_update() -> Result<serde_json::Value, String> {
-    let current_version = env!("CARGO_PKG_VERSION");
-    let url = "https://api.github.com/repos/Hootsworth/LinkUp/releases/latest";
-
-    let mut response = ureq::get(url)
-        .header("User-Agent", "linkup-app")
-        .call()
-        .map_err(|e| e.to_string())?;
-
-    let reader = response.body_mut().as_reader();
-    let release_info: GithubRelease = serde_json::from_reader(reader).map_err(|e| e.to_string())?;
-
-    let latest_version = release_info
-        .tag_name
-        .strip_prefix('v')
-        .unwrap_or(&release_info.tag_name);
-
-    if is_newer(latest_version, current_version) {
-        let mut download_url = None;
-        let mut asset_name = None;
-
-        #[cfg(target_os = "macos")]
-        {
-            let target_arch = if cfg!(target_arch = "aarch64") {
-                "aarch64"
-            } else {
-                "x64"
-            };
-            for asset in &release_info.assets {
-                if asset.name.ends_with(".dmg") && asset.name.contains(target_arch) {
-                    download_url = Some(asset.browser_download_url.clone());
-                    asset_name = Some(asset.name.clone());
-                    break;
-                }
-            }
-            if download_url.is_none() {
-                for asset in &release_info.assets {
-                    if asset.name.ends_with(".dmg") {
-                        download_url = Some(asset.browser_download_url.clone());
-                        asset_name = Some(asset.name.clone());
-                        break;
-                    }
-                }
-            }
-        }
-
-        #[cfg(target_os = "windows")]
-        {
-            for asset in &release_info.assets {
-                if asset.name.ends_with(".exe") {
-                    download_url = Some(asset.browser_download_url.clone());
-                    asset_name = Some(asset.name.clone());
-                    break;
-                }
-            }
-        }
-
-        #[cfg(target_os = "linux")]
-        {
-            for asset in &release_info.assets {
-                if asset.name.ends_with(".deb") {
-                    download_url = Some(asset.browser_download_url.clone());
-                    asset_name = Some(asset.name.clone());
-                    break;
-                }
-            }
-        }
-
-        if let Some(url) = download_url {
-            return Ok(serde_json::json!({
-                "update_available": true,
-                "latest_version": release_info.tag_name,
-                "current_version": format!("v{}", current_version),
-                "notes": release_info.body,
-                "download_url": url,
-                "asset_name": asset_name.unwrap_or_default()
-            }));
-        }
-    }
-
-    Ok(serde_json::json!({
-        "update_available": false
-    }))
+async fn check_for_update(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    Ok(match stable_update(&app).await? {
+        Some(u) => serde_json::json!({"update_available":true,"latest_version":u.version,
+            "current_version":u.current_version,"notes":u.body}),
+        None => serde_json::json!({"update_available":false}),
+    })
 }
 
 #[tauri::command]
-async fn apply_update(download_url: String, asset_name: String) -> Result<(), String> {
-    let mut response = ureq::get(&download_url)
-        .header("User-Agent", "linkup-app")
-        .call()
+async fn apply_update(app: tauri::AppHandle, version: String) -> Result<(), String> {
+    // Never trust URLs, installer names or signatures from the WebView.
+    let update = stable_update(&app)
+        .await?
+        .ok_or("No newer version available")?;
+    if version != update.version {
+        return Err("The release changed. Check for updates again.".into());
+    }
+    let mut received = 0u64;
+    let mut last = 0;
+    update
+        .download_and_install(
+            |bytes, total| {
+                received += bytes as u64;
+                if received - last >= 262144 || total == Some(received) {
+                    last = received;
+                    let _ = app.emit(
+                        "update-progress",
+                        serde_json::json!({"received":received,"total":total}),
+                    );
+                }
+            },
+            || {
+                let _ = app.emit("update-progress", serde_json::json!({"verifying":true}));
+            },
+        )
+        .await
         .map_err(|e| e.to_string())?;
-
-    let temp_dir = std::env::temp_dir();
-    let temp_file_path = temp_dir.join(&asset_name);
-
-    let mut file = std::fs::File::create(&temp_file_path).map_err(|e| e.to_string())?;
-
-    let mut reader = response.body_mut().as_reader();
-    std::io::copy(&mut reader, &mut file).map_err(|e| e.to_string())?;
-
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open")
-            .arg(&temp_file_path)
-            .spawn()
-            .map_err(|e| e.to_string())?;
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        // Use cmd /C start to launch the installer fully detached so Windows
-        // does not complain about the file being in use by this process.
-        use std::os::windows::process::CommandExt;
-        std::process::Command::new("cmd")
-            .args(&["/C", "start", "", temp_file_path.to_str().unwrap_or("")])
-            .creation_flags(0x08000000) // CREATE_NO_WINDOW
-            .spawn()
-            .map_err(|e| e.to_string())?;
-        std::process::exit(0);
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        std::process::Command::new("xdg-open")
-            .arg(&temp_file_path)
-            .spawn()
-            .map_err(|e| e.to_string())?;
-    }
-
-    Ok(())
+    app.restart()
 }
 
-// ----------------------------------------------------
 // EXISTING CORE TAURI COMMANDS
 // ----------------------------------------------------
 #[tauri::command]
@@ -351,9 +248,18 @@ fn js_log(msg: String) {
     println!("[JS LOG] {}", msg);
 }
 
+#[tauri::command]
+fn toggle_fullscreen(window: tauri::Window) {
+    if let Ok(is_fullscreen) = window.is_fullscreen() {
+        let _ = window.set_fullscreen(!is_fullscreen);
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
+            toggle_fullscreen,
             get_local_ip,
             start_host,
             stop_host,

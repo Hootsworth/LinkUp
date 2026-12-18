@@ -1,5 +1,5 @@
 // Both adapters implement the same bounded, one-offer/one-answer protocol.
-export const hostId = /^[1-9]\d{5}$/;
+export const hostId = /^(?:[1-9]\d{5}|[a-z]{2,10}(?:-[a-z]{2,10}){2})$/;
 const viewerId = /^client_[a-f0-9]{32}$/;
 export const send = (socket, data) => socket.send(JSON.stringify(data));
 

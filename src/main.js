@@ -141,7 +141,16 @@ const MAX_SCREEN_BUFFER_BYTES = 4 * 1024 * 1024;
 // ----------------------------------------------------
 // CONNECTION INFRASTRUCTURE SETTINGS (localStorage)
 // ----------------------------------------------------
+const pairStyle = document.getElementById("pair-style");
+const relayStyle = document.getElementById("relay-style");
+relayStyle.onchange = () => {
+  for (const input of [inputTurnUrl,inputTurnUser,inputTurnPass]) input.parentElement.hidden = relayStyle.value !== "custom";
+};
 function loadSettings() {
+  autoInstall.checked = localStorage.getItem("auto-install") === "yes";
+  pairStyle.value = localStorage.getItem("pair-style") === "phrase" ? "phrase" : "digits";
+  relayStyle.value = localStorage.getItem("linkup_turn_profile") === "custom" ? "custom" : "direct";
+  relayStyle.onchange();
   const sigUrl = localStorage.getItem("linkup_sig_url") ?? window.LINKUP_SIGNAL_URL ?? "";
   const turnUrl = localStorage.getItem("linkup_turn_url") || "";
   const turnUser = localStorage.getItem("linkup_turn_user") || "";
@@ -155,6 +164,9 @@ function loadSettings() {
 }
 
 function saveSettings() {
+  localStorage.setItem("auto-install",autoInstall.checked ? "yes" : "no");
+  localStorage.setItem("pair-style",pairStyle.value);
+  localStorage.setItem("linkup_turn_profile",relayStyle.value);
   localStorage.setItem("linkup_sig_url", inputSigUrl.value.trim());
   localStorage.setItem("linkup_turn_url", inputTurnUrl.value.trim());
   localStorage.setItem("linkup_turn_user", inputTurnUser.value.trim());
@@ -171,7 +183,7 @@ function getIceConfiguration() {
     { urls: "stun:stun.l.google.com:19302" } // Public Google STUN
   ];
   
-  if (turnUrl && turnPass) {
+  if (relayStyle.value === "custom" && turnUrl && turnPass) {
     servers.push({
       urls: turnUrl,
       username: turnUser,
@@ -184,6 +196,7 @@ function getIceConfiguration() {
 
 // Settings Actions
 btnToggleSettings.addEventListener("click", () => {
+  autoInstall.checked = localStorage.getItem("auto-install") === "yes";
   showScreen(viewSettings);
 });
 
@@ -428,10 +441,10 @@ btnModeHost.addEventListener("click", async () => {
   const session = ++generation;
   document.querySelector("#screen-hosting .info-box").hidden = false;
   activeRole = "host";
-  savedHostCode = LinkProtocol.code();
+  savedHostCode = pairStyle.value === "phrase" ? LinkProtocol.phrase() : LinkProtocol.code();
   signalUrl = inputSigUrl.value.trim();
   showScreen(viewHosting);
-  localConnectionCode.textContent = savedHostCode.slice(0, 3) + " " + savedHostCode.slice(3);
+  localConnectionCode.textContent = savedHostCode.includes("-") ? savedHostCode : savedHostCode.slice(0, 3) + " " + savedHostCode.slice(3);
   hostStatusText.textContent = "Starting local pairing…";
   hostStatusDot.className = "status-dot pulsing";
   hostIpAddress.textContent = "Checking…";
@@ -764,8 +777,8 @@ btnModeClient.addEventListener("click", () => {
 btnClientBack.addEventListener("click", resetSession);
 
 btnClientConnect.addEventListener("click", async () => {
-  savedHostCode = inputHostCode.value.trim();
-  if (!/^[1-9]\d{5}$/.test(savedHostCode)) return failClient("Enter the six-digit connection code.");
+  savedHostCode = inputHostCode.value.trim().toLowerCase().replace(/\s+/g, m => /[a-z]/i.test(inputHostCode.value) ? "-" : "");
+  if (!/^(?:[1-9]\d{5}|[a-z]{2,10}(?:-[a-z]{2,10}){2})$/.test(savedHostCode)) return failClient("Enter the six-digit code or three-word phrase.");
   const target = inputClientSigUrl.value.trim();
   localRoute = target && !/^wss?:\/\//i.test(target) ? target : "";
   signalUrl = localRoute ? "" : target || inputSigUrl.value.trim();
@@ -1060,74 +1073,70 @@ for (const type of ["keydown","keyup"]) window.addEventListener(type, e => {
   sendInput({ type:"key", keycode, down:type === "keydown" });
 });
 
-// AUTO-UPDATER
-// ----------------------------------------------------
-async function checkForUpdatesSilently() {
+const autoInstall = document.getElementById("auto-install");
+const updateStatus = document.getElementById("update-status");
+const checkButton = document.getElementById("check-updates");
+let checking = false, installing = false, lastChecked = 0;
+
+async function checkForUpdatesSilently(manual = false) {
+  if (checking || installing || activeRole || updateDialog.classList.contains("open")) return;
+  checking = checkButton.disabled = true;
+  lastChecked = Date.now();
+  updateStatus.textContent = "Checking for updates…";
   try {
     const update = await invoke("check_for_update");
-    if (update && update.update_available) {
-      showUpdateDialog(update);
+    if (!update?.update_available) {
+      updateStatus.textContent = "You have the latest stable version.";
+      return;
     }
-  } catch (e) {
-    console.error("Auto-updater failed checking for updates:", e);
-  }
+    updateStatus.textContent = "Version " + update.latest_version + " available";
+    if (activeRole) { lastChecked = 0; return; }
+    showUpdateDialog(update);
+    if (!manual && viewSelection.classList.contains("active") && localStorage.getItem("auto-install") === "yes")
+      await btnUpdateAccept.onclick();
+  } catch {
+    updateStatus.textContent = "Could not check for updates. Try again when online.";
+  } finally { checking = checkButton.disabled = false; }
 }
+checkButton.onclick = () => checkForUpdatesSilently(true);
+setInterval(() => {
+  if (Date.now() - lastChecked >= 6 * 3600000) checkForUpdatesSilently();
+}, 60000);
+window.addEventListener("online", () => checkForUpdatesSilently());
+listen("update-progress", ({payload}) => {
+  if (!installing) return;
+  if (payload.verifying) {
+    updateProgressLabel.textContent = "Verifying signature and installing…";
+    updateProgressBar.style.width = "100%";
+  } else {
+    updateProgressLabel.textContent = "Downloaded " + (payload.received/1048576).toFixed(1) + " MB";
+    if (payload.total) updateProgressBar.style.width = Math.min(100,100*payload.received/payload.total) + "%";
+  }
+}).catch(console.warn);
 
 function showUpdateDialog(update) {
-  updateTitle.textContent = `Update Available: ${update.latest_version}`;
-  updateDetails.textContent = `Current Version: ${update.current_version}\n\nRelease Notes:\n${update.notes || "No release notes available."}`;
-  
+  updateTitle.textContent = "LinkUp v" + update.latest_version;
+  updateDetails.textContent = "Installed v" + update.current_version + "\n\n" + (update.notes || "A new version is available.");
+  updateProgressContainer.style.display = "none";
   updateDialog.classList.add("open");
-  
-  btnUpdateDecline.onclick = () => {
-    updateDialog.classList.remove("open");
-  };
-  
+  btnUpdateDecline.onclick = () => updateDialog.classList.remove("open");
   btnUpdateAccept.onclick = async () => {
-    // Show download progress
+    if (activeRole || installing) return;
+    installing = true;
     updateButtonRow.style.display = "none";
     updateProgressContainer.style.display = "block";
     updateProgressBar.style.width = "0%";
-    updateProgressLabel.textContent = "Downloading installer...";
-    
-    let progress = 0;
-    const progressInterval = setInterval(() => {
-      progress += Math.random() * 15;
-      if (progress > 95) progress = 95;
-      updateProgressBar.style.width = `${Math.floor(progress)}%`;
-    }, 400);
-    
+    updateProgressLabel.textContent = "Downloading signed update…";
     try {
-      await invoke("apply_update", {
-        downloadUrl: update.download_url,
-        assetName: update.asset_name
-      });
-      clearInterval(progressInterval);
-      updateProgressBar.style.width = "100%";
-      updateProgressLabel.textContent = "Launching installer...";
-      
-      setTimeout(() => {
-        updateDialog.classList.remove("open");
-        updateButtonRow.style.display = "flex";
-        updateProgressContainer.style.display = "none";
-      }, 2000);
+      await invoke("apply_update", {version:update.latest_version});
     } catch (e) {
-      clearInterval(progressInterval);
-      console.error("Failed to install update:", e);
-      updateProgressLabel.textContent = "Download failed: " + e.toString();
-      updateProgressLabel.style.color = "#d32f2f";
-      
-      setTimeout(() => {
-        updateDialog.classList.remove("open");
-        updateButtonRow.style.display = "flex";
-        updateProgressContainer.style.display = "none";
-        updateProgressLabel.style.color = "var(--body-strong)";
-      }, 5000);
+      updateProgressLabel.textContent = "Update failed. " + String(e);
+      updateButtonRow.style.display = "flex";
+      installing = false;
     }
   };
 }
 
-// ----------------------------------------------------
 // LATENCY & NETWORK HUD DIAGNOSTICS
 // ----------------------------------------------------
 const qualityMenu = document.getElementById("quality");
@@ -1227,8 +1236,9 @@ soundButton.onclick = async () => {
   try { await remoteScreenVideo.play(); } catch { remoteScreenVideo.muted = true; }
   soundButton.textContent = remoteScreenVideo.muted ? "Audio off" : "Audio on";
 };
-fullButton.hidden = !document.fullscreenEnabled;
+fullButton.hidden = false;
 fullButton.onclick = async () => {
+  if (!document.fullscreenEnabled) return invoke("toggle_fullscreen");
   if (document.fullscreenElement) await document.exitFullscreen();
   else await viewRemoteView.requestFullscreen();
 };
@@ -1723,47 +1733,9 @@ window.addEventListener("DOMContentLoaded", () => {
 
   
 
-  // Segmented code slot synchronization logic
-  const codeSlots = Array.from(document.querySelectorAll(".code-slot"));
-  if (inputHostCode && codeSlots.length > 0) {
-    const segmentedContainer = document.getElementById("segmented-code-container");
-    if (segmentedContainer) {
-      segmentedContainer.addEventListener("click", () => {
-        inputHostCode.focus();
-      });
-    }
-    
-    const updateSlots = () => {
-      inputHostCode.value = inputHostCode.value.replace(/[^0-9]/g, "").slice(0,6);
-      const val = inputHostCode.value;
-      codeSlots.forEach((slot, idx) => {
-        if (idx < val.length) {
-          slot.textContent = val[idx];
-          slot.classList.add("filled");
-        } else {
-          slot.textContent = "-";
-          slot.classList.remove("filled");
-        }
-        
-        // Highlight active slot
-        if (document.activeElement === inputHostCode && idx === val.length) {
-          slot.classList.add("active");
-        } else {
-          slot.classList.remove("active");
-        }
-      });
-    };
-    
-    inputHostCode.addEventListener("input", updateSlots);
-    inputHostCode.addEventListener("focus", updateSlots);
-    inputHostCode.addEventListener("blur", () => {
-      codeSlots.forEach(slot => slot.classList.remove("active"));
-    });
-    
-    // Initial sync
-    updateSlots();
-  }
-  
+  inputHostCode.addEventListener("keydown", e => {
+    if (e.key === "Enter") btnClientConnect.click();
+  });
   // Hook up file select buttons
   if (btnTransferFile) {
     btnTransferFile.addEventListener("click", () => {

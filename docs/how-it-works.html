@@ -92,7 +92,8 @@
     </header>
 
     <!-- Main Content -->
-    <main style="flex: 1; padding: 48px 0; max-width: 800px; margin: 0 auto;">
+    <main class="landing-main">
+      <div style="max-width: 800px; margin: 0 auto; padding: 48px 24px;">
       <h1 style="font-size: 36px; font-weight: 500; color: var(--charcoal); letter-spacing: -1px; margin-bottom: 8px;">Architecture & Protocols</h1>
       <p style="font-size: 18px; color: var(--text-muted); margin-bottom: 40px; line-height: 1.6;">
         LinkUp is built on decentralized, peer-to-peer WebRTC data channels. Explore the core systems powering direct local handshakes, NAT traversal, and high-performance frame streaming.
@@ -113,10 +114,10 @@
             When devices reside on the same local network or a direct route is available, LinkUp bypasses external WebSockets entirely. The Host launches a lightweight background HTTP signaling listener on port <strong>`8081`</strong> using a native Rust TCP listener.
           </p>
           <p>
-            The Client consolidates all of its ICE candidates upfront (known as <strong>Vanilla ICE</strong> gathering). Once candidate gathering is complete, the Client sends its WebRTC SDP offer directly to the Host via <code>POST http://&lt;host-ip&gt;:8081/pair</code>.
+            The Client consolidates all of its ICE candidates upfront (known as <strong>Vanilla ICE</strong> gathering). Once candidate gathering is complete, the Client automatically resolves the host's IP address on the local network using the connection passphrase and sends its WebRTC SDP offer directly to the Host via <code>POST http://&lt;host-ip&gt;:8081/pair</code>.
           </p>
           <p>
-            The Host intercepts the request, prompts the user to verify the pairing code, and upon authorization, responds directly with the WebRTC SDP answer in the HTTP body. The connection transitions to active P2P streaming in a single HTTP round-trip.
+            The Host intercepts the request, prompts the user to verify the connection pairing phrase, and upon authorization, responds directly with the WebRTC SDP answer in the HTTP body. The connection transitions to active P2P streaming in a single HTTP round-trip.
           </p>
         </div>
 
@@ -230,32 +231,13 @@
     </main>
 
     <!-- Footer -->
-    <footer style="margin-top: auto; padding: 48px 0; border-top: 1px solid var(--border-light); font-size: 14px; color: var(--text-muted); text-align: center;">
-      <p>&copy; 2026 Hootsworth. All rights reserved.</p>
+    <footer class="landing-footer">
+      <div class="footer-logo">linkup</div>
+      <p class="footer-copy">© 2026 LinkUp. Open source under Apache 2.0 license.<br>Self-hosted coturn traversal.</p>
     </footer>
   </div>
 
-  <!-- Tabs Switcher JS Script -->
-  <script>
-    function switchTab(tabId) {
-      // Deactivate all buttons and panes
-      document.querySelectorAll('.docs-tab-btn').forEach(btn => {
-        btn.classList.remove('active');
-      });
-      document.querySelectorAll('.docs-tab-pane').forEach(pane => {
-        pane.classList.remove('active');
-      });
-
-      // Activate selected button and pane
-      const targetBtn = Array.from(document.querySelectorAll('.docs-tab-btn')).find(btn => {
-        return btn.getAttribute('onclick').includes(tabId);
-      });
-      const targetPane = document.getElementById('pane-' + tabId);
-
-      if (targetBtn) targetBtn.classList.add('active');
-      if (targetPane) targetPane.classList.add('active');
-    }
-  </script>
+  <script src="main.js"></script>
 </body>
 
 </html>
