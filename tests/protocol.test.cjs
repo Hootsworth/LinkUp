@@ -51,6 +51,9 @@ test("router refuses duplicate ids, unauthenticated signaling, unsolicited answe
   call(viewer,offer);
   assert.equal(host.last.sender,id);
   adapter.allow = () => false;
+  call(other,{type:"register",id:"654321"});
+  assert.match(other.last.message,/Too many/);
+  assert.equal(byId.has("654321"), false);
   call(viewer,offer);
   assert.match(viewer.last.message,/Too many/);
 });

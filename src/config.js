@@ -1,1 +1,1 @@
-window.LINKUP_SIGNAL_URL = ""; // Set to the shared wss:// endpoint before distribution.
+window.LINKUP_SIGNAL_URL = "wss://linkup-pair.adityapdixit.workers.dev";

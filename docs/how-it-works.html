@@ -150,10 +150,10 @@
         <h2 style="font-size: 22px; font-weight: 500; color: var(--charcoal); margin-bottom: 16px;">NAT Traversal & Signaling</h2>
         <div style="font-size: 15px; line-height: 1.7; color: var(--text-body); display: flex; flex-direction: column; gap: 16px;">
           <p>
-            For internet pairing, configure the same trusted secure WebSocket (WSS) server on both devices. No hosted server is bundled.
+            LinkUp 1.1 includes a hosted pairing service. Enter the code with the address field blank. Both devices exchange connection details over secure WebSockets. To keep pairing local, enable Local pairing only in Settings before hosting.
           </p>
           <p>
-            First, it connects to a lightweight signaling server via WebSockets to negotiate connection metadata. During this handshake, both peers consult STUN (Session Traversal Utilities for NAT) servers to discover their public-facing IP addresses and port bindings.
+            During the handshake, both peers consult STUN (Session Traversal Utilities for NAT) servers to discover their public-facing IP addresses and port bindings.
           </p>
           <p>
             If direct routes fail, configure a TURN server in Settings. The relay forwards encrypted WebRTC traffic. Without a reachable relay, some networks cannot connect.

@@ -36,7 +36,7 @@
       <div id="screen-home" class="screen-view active">
         <section class="hero-section">
           <h1 class="welcome-title">Remote desktop, on your terms.</h1>
-          <p class="welcome-subtitle">Share a screen on your local network, or connect over the internet with a shared signaling server. Free and open source.</p>
+          <p class="welcome-subtitle">Share your screen across networks with a code. Free and open source, with no account required.</p>
 
           <div class="download-container">
             <a class="stable-label" id="stable-label" href="#releases">Latest stable release</a>
@@ -122,7 +122,7 @@
       <div id="screen-features" class="screen-view">
         <section class="features-section" id="features-view-content">
           <h2>Share only what you choose.</h2>
-          <p class="features-lead">Choose a local host, compare verification characters and grant access for one session. Internet connections require a shared WSS endpoint and may need a TURN relay.</p>
+          <p class="features-lead">Enter the host’s code, compare verification characters and approve access for one session. LinkUp connects the computers directly. Some restricted networks require a separate relay.</p>
 
           <div class="features-grid">
             <div class="feature-item">
@@ -179,6 +179,17 @@
           <p class="features-lead" style="margin-bottom: 40px;">Install the latest stable release on both devices for compatible pairing.</p>
 
           <div class="release-changelog" style="display: flex; flex-direction: column; gap: 48px; text-align: left; width: 100%;">
+            <article class="release-summary" id="release-v1.1.0">
+              <h3>LinkUp v1.1.0</h3>
+              <p>Pair across networks with a six-digit code or three words. Install v1.1 on both devices, leave the host address blank and compare verification characters before approving the viewer.</p>
+              <ul>
+                <li>The built-in pairing service connects you without an account or server setup. Screen sharing and controls travel directly between devices.</li>
+                <li>Open Stats to see LAN, Direct or Relay. LinkUp retries after brief network changes.</li>
+                <li>Choose Local pairing only in Settings to keep the code off the internet. Existing custom server addresses still work.</li>
+              </ul>
+              <p>Free service limits can temporarily interrupt pairing. Networks that block direct WebRTC need a separately configured TURN relay.</p>
+              <a href="https://github.com/Hootsworth/LinkUp/releases/tag/v1.1.0">View release files and checksums →</a>
+            </article>
             <article class="release-summary" id="release-v1.0.0">
               <h3>LinkUp v1.0.0</h3>
               <p>Find nearby computers, choose a code or three-word phrase, and reconnect after short interruptions. The host approves each viewer and can revoke control, clipboard access or incoming files.</p>

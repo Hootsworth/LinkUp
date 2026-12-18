@@ -37,7 +37,7 @@ test("selected ICE path and per-interval stats exclude previous losses", () => {
     ["video",{id:"video", type:"inbound-rtp", kind:"video",codecId:"codec",timestamp:3000,
       packetsReceived:148,packetsLost:32,bytesReceived:250150,framesDecoded:70,jitter:.012}]
   ]),before);
-  assert.equal(sample.path,"TURN");
+  assert.equal(sample.path,"Relay");
   assert.equal(sample.loss,2);
   assert.equal(sample.bitrate,1000000);
   assert.equal(sample.videos[0].fps,30);
@@ -52,4 +52,16 @@ test("encoding time uses frame deltas and reports CPU limits", () => {
     framesEncoded:50,totalEncodeTime:1.4,qualityLimitationReason:"cpu"}]]), previous);
   assert.equal(sample.encode,20);
   assert.equal(sample.cpu,true);
+});
+
+test("distinguish local candidates from public direct routes", () => {
+  const stats = new Map([
+    ["transport", {type:"transport", selectedCandidatePairId:"pair"}],
+    ["pair", {localCandidateId:"local", remoteCandidateId:"remote"}],
+    ["local", {candidateType:"host", address:"192.168.1.23"}],
+    ["remote", {candidateType:"host", address:"host.local"}]
+  ]);
+  assert.equal(measure(stats).path, "LAN");
+  stats.set("remote", {candidateType:"srflx", address:"203.0.113.21"});
+  assert.equal(measure(stats).path, "Direct");
 });

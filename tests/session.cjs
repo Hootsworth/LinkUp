@@ -29,7 +29,7 @@ async function test() {
             return null;
           }}
         };
-        localStorage.setItem("linkup_sig_url",url);
+        if (url !== null) localStorage.setItem("linkup_sig_url",url);
         navigator.mediaDevices.getDisplayMedia = async () => {
           const canvas = document.createElement("canvas");
           canvas.width = 640;
@@ -37,15 +37,27 @@ async function test() {
           setInterval(() => canvas.getContext("2d").fillRect(0,0,640,360),100);
           return canvas.captureStream(10);
         };
-      },process.env.TEST_SIGNAL_URL || "ws://127.0.0.1:" + server.address().port);
+      },process.env.TEST_PUBLIC ? null : process.env.TEST_SIGNAL_URL || "ws://127.0.0.1:" + server.address().port);
       await page.goto("file://" + path.resolve("src/index.html"));
-      await page.evaluate(() => { getIceConfiguration = () => ({iceServers:[]}); });
+      if (!process.env.TEST_PUBLIC) await page.evaluate(() => { getIceConfiguration = () => ({iceServers:[]}); });
       return page;
     };
     const host = await open(), viewer = await open();
+    if (process.env.TEST_PUBLIC) {
+      await viewer.evaluate(() => {
+        localStorage.setItem("linkup_sig_url", "");
+        loadSettings();
+        if (pairingServer() !== window.LINKUP_SIGNAL_URL) throw Error("Upgrade lost the default server");
+      });
+    }
     if (lan) {
       await host.selectOption("#pair-style", "phrase", {force:true});
-      await host.evaluate(() => { inputSigUrl.value = ""; });
+      await host.evaluate(() => {
+        lanOnly.checked = true;
+        saveSettings();
+        loadSettings();
+        if (pairingServer()) throw Error("Local-only mode registered online");
+      });
       await viewer.exposeFunction("lanExchange", offer => host.evaluate(offer =>
         new Promise(resolve => handleOffer(offer.clientId, offer, "LAN 127.0.0.1", resolve)), offer));
 

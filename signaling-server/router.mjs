@@ -13,6 +13,7 @@ export function route(socket, raw, { read, write, find, allow }) {
   if (msg.type === "register") {
     if (state.id || typeof msg.id !== "string" || !(hostId.test(msg.id) || viewerId.test(msg.id)))
       return fail("Invalid registration");
+    if (!allow(state.ip)) return fail("Too many attempts. Try again in a minute.");
     if (find(msg.id)) return fail("Code in use");
     write(socket, { ...state, id: msg.id });
     return send(socket, { type: "registered", id: msg.id });

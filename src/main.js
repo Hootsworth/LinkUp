@@ -146,18 +146,31 @@ const relayStyle = document.getElementById("relay-style");
 relayStyle.onchange = () => {
   for (const input of [inputTurnUrl,inputTurnUser,inputTurnPass]) input.parentElement.hidden = relayStyle.value !== "custom";
 };
+const lanOnly = document.getElementById("lan-only");
+function pairingServer() {
+  return lanOnly.checked ? "" : inputSigUrl.value.trim() || window.LINKUP_SIGNAL_URL;
+}
+
+function showPairingMode() {
+  inputSigUrl.disabled = lanOnly.checked;
+  document.getElementById("service-mode").textContent = pairingServer() ? "Internet + LAN" : "LAN only";
+}
+
+lanOnly.onchange = showPairingMode;
+
 function loadSettings() {
   autoInstall.checked = localStorage.getItem("auto-install") === "yes";
   pairStyle.value = localStorage.getItem("pair-style") === "phrase" ? "phrase" : "digits";
   relayStyle.value = localStorage.getItem("linkup_turn_profile") === "custom" ? "custom" : "direct";
   relayStyle.onchange();
-  const sigUrl = localStorage.getItem("linkup_sig_url") ?? window.LINKUP_SIGNAL_URL ?? "";
+  lanOnly.checked = localStorage.getItem("linkup_lan_only") === "yes";
+  const sigUrl = localStorage.getItem("linkup_sig_url") || "";
   const turnUrl = localStorage.getItem("linkup_turn_url") || "";
   const turnUser = localStorage.getItem("linkup_turn_user") || "";
   const turnPass = "";
   
   inputSigUrl.value = sigUrl;
-  document.getElementById("service-mode").textContent = sigUrl ? "Internet pairing configured" : "Local network";
+  showPairingMode();
   inputTurnUrl.value = turnUrl;
   inputTurnUser.value = turnUser;
   inputTurnPass.value = turnPass;
@@ -167,6 +180,7 @@ function saveSettings() {
   localStorage.setItem("auto-install",autoInstall.checked ? "yes" : "no");
   localStorage.setItem("pair-style",pairStyle.value);
   localStorage.setItem("linkup_turn_profile",relayStyle.value);
+  localStorage.setItem("linkup_lan_only", lanOnly.checked ? "yes" : "no");
   localStorage.setItem("linkup_sig_url", inputSigUrl.value.trim());
   localStorage.setItem("linkup_turn_url", inputTurnUrl.value.trim());
   localStorage.setItem("linkup_turn_user", inputTurnUser.value.trim());
@@ -175,12 +189,14 @@ function saveSettings() {
 
 // Generate dynamic ICE configuration based on settings
 function getIceConfiguration() {
+  if (lanOnly.checked) return { iceServers: [] };
   const turnUrl = inputTurnUrl.value.trim();
   const turnUser = inputTurnUser.value.trim();
   const turnPass = inputTurnPass.value.trim();
   
   const servers = [
-    { urls: "stun:stun.l.google.com:19302" } // Public Google STUN
+    { urls: "stun:stun.cloudflare.com:3478" },
+    { urls: "stun:stun.l.google.com:19302" }
   ];
   
   if (relayStyle.value === "custom" && turnUrl && turnPass) {
@@ -201,17 +217,20 @@ btnToggleSettings.addEventListener("click", () => {
 });
 
 btnSaveSettings.addEventListener("click", () => {
-  if (inputSigUrl.value.trim()) {
+  if (!lanOnly.checked && inputSigUrl.value.trim()) {
     try { LinkProtocol.endpoint(inputSigUrl.value.trim()); }
     catch (error) { alert(error.message); return; }
   }
   saveSettings();
-  document.getElementById("service-mode").textContent = inputSigUrl.value.trim() ? "Internet pairing configured" : "Local network";
+  showPairingMode();
   showScreen(viewSelection);
   console.log("Settings saved.");
 });
 
 btnSettingsBack.addEventListener("click", () => {
+  const password = inputTurnPass.value;
+  loadSettings();
+  inputTurnPass.value = password;
   showScreen(viewSelection);
 });
 
@@ -419,19 +438,25 @@ function register(url, id, receive, disconnected) {
 }
 
 function hostOnline() {
-  if (!signalUrl || activeRole !== "host") return;
+  if (!signalUrl || activeRole !== "host" || sigWs) return;
+  clearTimeout(signalTimer);
   try {
     register(signalUrl, savedHostCode, (msg, ws) => {
       if (msg.type === "registered" && !viewer) hostStatusText.textContent = "Ready for internet pairing";
-      if (msg.type === "error" && !viewer) hostStatusText.textContent = msg.message === "Code in use"
-        ? "Code already in use online. Stop and host again." : msg.message;
+      if (msg.type === "error" && msg.message === "Code in use") {
+        // A connection on the old network can briefly retain the registration.
+        if (connectedOnce) ws.close();
+        else hostStatusText.textContent = "Code already in use online. Stop and host again.";
+      } else if (msg.type === "error" && !viewer) {
+        hostStatusText.textContent = msg.message;
+      }
       if (msg.type === "signal") {
         handleOffer(msg.sender, msg.data, "internet", data => {
           if (ws.readyState === 1) ws.send(JSON.stringify({ type: "signal", target: msg.sender, data }));
         });
       }
     }, () => {
-      if (!viewer) hostStatusText.textContent = "Internet signaling offline. Retrying…";
+      if (!viewer) hostStatusText.textContent = "Internet pairing offline · retrying…";
       signalTimer = setTimeout(hostOnline, 3000);
     });
   } catch (error) { hostStatusText.textContent = error.message; }
@@ -442,7 +467,7 @@ btnModeHost.addEventListener("click", async () => {
   document.querySelector("#screen-hosting .info-box").hidden = false;
   activeRole = "host";
   savedHostCode = pairStyle.value === "phrase" ? LinkProtocol.phrase() : LinkProtocol.code();
-  signalUrl = inputSigUrl.value.trim();
+  signalUrl = pairingServer();
   showScreen(viewHosting);
   localConnectionCode.textContent = savedHostCode.includes("-") ? savedHostCode : savedHostCode.slice(0, 3) + " " + savedHostCode.slice(3);
   hostStatusText.textContent = "Starting local pairing…";
@@ -556,7 +581,7 @@ function watchPeer(pc) {
     } else if (state === "disconnected" || state === "failed") {
       if (connectedOnce) triggerReconnectionFlow();
       else if (state === "failed") {
-        if (activeRole === "client") failClient("No route to host. Check firewall or configure TURN on both devices.");
+        if (activeRole === "client") failClient("Direct connection blocked. Try another network or a custom TURN relay.");
         else resetSession();
       }
     } else if (state === "closed") resetSession();
@@ -771,6 +796,7 @@ async function discoverNearby() {
 nearby.onchange = () => { inputClientSigUrl.value = nearby.value; };
 document.getElementById("rescan").onclick = discoverNearby;
 btnModeClient.addEventListener("click", () => {
+  inputClientSigUrl.value = "";
   showScreen(viewClientConfig);
   discoverNearby();
 });
@@ -781,8 +807,9 @@ btnClientConnect.addEventListener("click", async () => {
   if (!/^(?:[1-9]\d{5}|[a-z]{2,10}(?:-[a-z]{2,10}){2})$/.test(savedHostCode)) return failClient("Enter the six-digit code or three-word phrase.");
   const target = inputClientSigUrl.value.trim();
   localRoute = target && !/^wss?:\/\//i.test(target) ? target : "";
-  signalUrl = localRoute ? "" : target || inputSigUrl.value.trim();
-  if (!signalUrl && !localRoute) return failClient("Select a nearby host or configure a shared WSS server in Settings.");
+  if (lanOnly.checked && target && !localRoute) return failClient("Local pairing only is enabled in Settings.");
+  signalUrl = localRoute ? "" : target || pairingServer();
+  if (!signalUrl && !localRoute) return failClient("Choose a nearby host, enter its local IP or turn off local-only pairing in Settings.");
   const session = ++generation;
   btnTransferFile.disabled = true;
   savedClientId = "client_" + Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join("");
@@ -813,7 +840,7 @@ function exchange(offer) {
         reject(Error(msg.message));
         ws.close();
       }
-    }, () => reject(Error("Signaling server disconnected.")));
+    }, () => reject(Error("Pairing service unavailable. Retry or select a nearby host.")));
     if (offer.restart) {
       const timer = setTimeout(() => ws.close(), 6000);
       ws.addEventListener("close", () => clearTimeout(timer));
@@ -1102,7 +1129,18 @@ checkButton.onclick = () => checkForUpdatesSilently(true);
 setInterval(() => {
   if (Date.now() - lastChecked >= 6 * 3600000) checkForUpdatesSilently();
 }, 60000);
-window.addEventListener("online", () => checkForUpdatesSilently());
+window.addEventListener("online", () => {
+  checkForUpdatesSilently();
+  if (activeRole === "host" && signalUrl) {
+    if (sigWs && !pending) {
+      const oldSocket = sigWs;
+      sigWs = null;
+      oldSocket.close();
+    }
+    hostOnline();
+  }
+  if (activeRole === "client" && isReconnecting) attemptReconnection();
+});
 listen("update-progress", ({payload}) => {
   if (!installing) return;
   if (payload.verifying) {

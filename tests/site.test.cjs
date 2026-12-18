@@ -22,7 +22,7 @@ test("all installer links use the latest stable assets", () => {
   assert.equal(files.length,5);
   for (const name of files) assert.ok(html.includes('href="'+ root + name + '"'));
   assert.doesNotMatch(html, /releases\/download\/v/);
-  assert.match(html,/id="release-v1.0.0"/);
+  assert.match(html,/id="release-v1.1.0"/);
 });
 test("downloads distinguish processor architectures without assuming Mac Intel",async () => {
   for (const [ua, arch, file] of [
