@@ -9,8 +9,9 @@ async function test() {
   const browser = await chromium.launch({ channel: "chrome", headless: true, args:["--disable-features=WebRtcHideLocalIpsWithMdns"] });
   try {
     const lan = !!process.env.TEST_LAN;
+    const viewport = process.env.TEST_COMPACT ? {width:540,height:520} : {width:900,height:700};
     const open = async () => {
-      const page = await browser.newPage({viewport:{width:900,height:700}});
+      const page = await browser.newPage({viewport});
       page.setDefaultTimeout(12000);
       page.on("pageerror", error => console.error(error.message));
       page.on("dialog", async dialog => { console.error(dialog.message()); await dialog.dismiss(); });
@@ -62,19 +63,30 @@ async function test() {
         new Promise(resolve => handleOffer(offer.clientId, offer, "LAN 127.0.0.1", resolve)), offer));
 
     }
-    if (process.env.PREVIEW) await host.screenshot({path:"/private/tmp/linkup-home.png"});
+    async function checkLayout(page, name) {
+      await page.evaluate(() => document.fonts.ready);
+      const clipped = await page.evaluate(() => [...document.querySelectorAll("button,select")].filter(el => {
+        const box = el.getBoundingClientRect();
+        return box.width && (box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight);
+      }).map(el => el.id));
+      assert.deepEqual(clipped, [], name + " clipped controls: " + clipped.join(", "));
+      if (process.env.PREVIEW) await page.screenshot({path:"/private/tmp/linkup-"+name+".png"});
+    }
+    await checkLayout(host, "home");
     await host.click("#btn-mode-host");
     await host.waitForFunction(lan => hostStatusText.textContent.includes(lan ? "local network" : "internet"), lan);
     const code = (await host.textContent("#local-connection-code")).replace(" ","");
-    if (process.env.PREVIEW) await host.screenshot({path:"/private/tmp/linkup-host.png"});
+    await checkLayout(host, "host");
+    await host.click("#copy-code");
+    await host.waitForFunction(() => codeHelp.textContent === "Code copied");
     await viewer.click("#btn-mode-client");
     if (lan) await viewer.selectOption("#nearby","127.0.0.1");
     await viewer.fill("#input-host-code",code);
-    if (process.env.PREVIEW) await viewer.screenshot({path:"/private/tmp/linkup-client.png"});
+    await checkLayout(viewer, "client");
     await viewer.click("#btn-client-connect");
     await host.waitForSelector("#security-dialog.open");
     assert.ok((await host.textContent("#security-request-message")).includes((await viewer.textContent("#verification")).split(" · ")[1]));
-    if (process.env.PREVIEW) await host.screenshot({path:"/private/tmp/linkup-consent.png"});
+    await checkLayout(host, "consent");
     await host.click("#btn-security-accept");
     await viewer.waitForFunction(() => inputChannel?.readyState === "open" && remoteScreenVideo.videoWidth);
     assert.equal(await viewer.evaluate(() => controlAllowed),false);
@@ -95,7 +107,10 @@ async function test() {
     await viewer.waitForFunction(() => secondary.videoWidth === 640);
     await viewer.click("#toggle-stats");
     await viewer.waitForFunction(() => hudRes.textContent === "640×360");
-    if (process.env.PREVIEW) await viewer.screenshot({path:"/private/tmp/linkup-view.png"});
+    await checkLayout(viewer, "view");
+    assert.ok(await viewer.evaluate(() =>
+      document.querySelector(".floating-controls").getBoundingClientRect().bottom <=
+      viewportBox.getBoundingClientRect().top));
     await viewer.selectOption("#view-mode","pip");
     await host.waitForFunction(() => requestedLayout === "pip");
     await viewer.selectOption("#view-mode","second");
@@ -139,6 +154,10 @@ async function test() {
     assert.equal(await viewer.locator("#update-details b").count(),0);
     await viewer.click("#btn-update-decline");
     await viewer.click("#btn-toggle-settings");
+    await checkLayout(viewer, "settings");
+    await viewer.selectOption("#relay-style","custom");
+    await viewer.locator("#input-turn-pass").scrollIntoViewIfNeeded();
+    assert.ok(await viewer.evaluate(() => btnSaveSettings.getBoundingClientRect().bottom <= innerHeight));
     await viewer.click("#check-updates");
     await viewer.waitForFunction(() => updateStatus.textContent.includes("latest stable"));
     await viewer.click("#btn-settings-back");

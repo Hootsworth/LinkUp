@@ -24,7 +24,6 @@ console.warn = (...args) => {
 };
 
 // UI Screens
-const viewOnboarding = document.getElementById("screen-onboarding");
 const viewSelection = document.getElementById("screen-selection");
 const viewHosting = document.getElementById("screen-hosting");
 const viewClientConfig = document.getElementById("screen-client-config");
@@ -82,12 +81,6 @@ const updateProgressBar = document.getElementById("update-progress-bar");
 const updateProgressLabel = document.getElementById("update-progress-label");
 const updateButtonRow = document.getElementById("update-button-row");
 
-// Onboarding Elements
-const slides = Array.from(document.querySelectorAll(".onboarding-slide"));
-const dots = Array.from(document.querySelectorAll(".slide-dot"));
-const btnOnboardSkip = document.getElementById("btn-onboard-skip");
-const btnOnboardNext = document.getElementById("btn-onboard-next");
-
 // Advanced Features HUD, Checklist & History Elements
 const checkAllowInput = document.getElementById("check-allow-input");
 const checkAllowClipboard = document.getElementById("check-allow-clipboard");
@@ -116,7 +109,6 @@ let localTauriFrameUnlisten = null;
 
 let localScreenStream = null;
 let activeRole = null; // 'host' or 'client'
-let currentSlideIndex = 0;
 
 // Polish State
 let lastSentClipboardText = "";
@@ -144,7 +136,7 @@ const MAX_SCREEN_BUFFER_BYTES = 4 * 1024 * 1024;
 const pairStyle = document.getElementById("pair-style");
 const relayStyle = document.getElementById("relay-style");
 relayStyle.onchange = () => {
-  for (const input of [inputTurnUrl,inputTurnUser,inputTurnPass]) input.parentElement.hidden = relayStyle.value !== "custom";
+  for (const input of [inputTurnUrl,inputTurnUser,inputTurnPass]) input.parentElement.hidden = lanOnly.checked || relayStyle.value !== "custom";
 };
 const lanOnly = document.getElementById("lan-only");
 function pairingServer() {
@@ -153,6 +145,8 @@ function pairingServer() {
 
 function showPairingMode() {
   inputSigUrl.disabled = lanOnly.checked;
+  relayStyle.disabled = lanOnly.checked;
+  relayStyle.onchange();
   document.getElementById("service-mode").textContent = pairingServer() ? "Internet + LAN" : "LAN only";
 }
 
@@ -162,7 +156,6 @@ function loadSettings() {
   autoInstall.checked = localStorage.getItem("auto-install") === "yes";
   pairStyle.value = localStorage.getItem("pair-style") === "phrase" ? "phrase" : "digits";
   relayStyle.value = localStorage.getItem("linkup_turn_profile") === "custom" ? "custom" : "direct";
-  relayStyle.onchange();
   lanOnly.checked = localStorage.getItem("linkup_lan_only") === "yes";
   const sigUrl = localStorage.getItem("linkup_sig_url") || "";
   const turnUrl = localStorage.getItem("linkup_turn_url") || "";
@@ -235,55 +228,23 @@ btnSettingsBack.addEventListener("click", () => {
 });
 
 // ----------------------------------------------------
-// ONBOARDING SLIDES SYSTEM
-// ----------------------------------------------------
-function goToSlide(index) {
-  slides[currentSlideIndex].classList.remove("active");
-  dots[currentSlideIndex].classList.remove("active");
-  
-  currentSlideIndex = index;
-  
-  slides[currentSlideIndex].classList.add("active");
-  dots[currentSlideIndex].classList.add("active");
-  
-  if (currentSlideIndex === slides.length - 1) {
-    btnOnboardNext.textContent = "Get Started";
-  } else {
-    btnOnboardNext.textContent = "Next";
-  }
-}
-
-btnOnboardNext.addEventListener("click", () => {
-  if (currentSlideIndex < slides.length - 1) {
-    goToSlide(currentSlideIndex + 1);
-  } else {
-    completeOnboarding();
-  }
-});
-
-btnOnboardSkip.addEventListener("click", () => {
-  completeOnboarding();
-});
-
-dots.forEach((dot, index) => {
-  dot.addEventListener("click", () => {
-    goToSlide(index);
-  });
-});
-
-function completeOnboarding() {
-  localStorage.setItem("linkup_onboarded", "true");
-  viewOnboarding.classList.remove("active");
-  showScreen(viewSelection);
-}
-
 // Page Navigation
+function setModal(dialog, open) {
+  dialog.classList.toggle("open", open);
+  const modalOpen = !!document.querySelector(".workspace > .dialog.open");
+  document.querySelector(".app-header").inert = modalOpen;
+  for (const screen of document.querySelectorAll(".screen-view")) screen.inert = modalOpen;
+}
+
 function showScreen(screen) {
-  [viewOnboarding, viewSelection, viewHosting, viewClientConfig, viewRemoteView, viewSettings].forEach(s => {
+  [viewSelection, viewHosting, viewClientConfig, viewRemoteView, viewSettings].forEach(s => {
     s.classList.remove("active");
   });
   screen.classList.add("active");
-  btnToggleSettings.disabled = !!activeRole;
+  btnToggleSettings.hidden = screen !== viewSelection;
+  if (screen === viewSettings) document.querySelector(".settings-scroll").scrollTop = 0;
+  document.querySelector(".workspace").scrollTop = 0;
+  if (screen === viewClientConfig) inputHostCode.focus();
 }
 
 function cleanupWebRTC() {
@@ -346,7 +307,7 @@ function cleanupWebRTC() {
   remoteScreenImg.classList.remove("fallback-active");
   clientError.style.display = "none";
 
-  securityDialog.classList.remove("open");
+  setModal(securityDialog, false);
   document.getElementById("host-permissions").append(document.querySelector(".permissions-checklist"));
 }
 
@@ -462,13 +423,34 @@ function hostOnline() {
   } catch (error) { hostStatusText.textContent = error.message; }
 }
 
+const codeHelp = document.getElementById("code-help");
+const codeHint = codeHelp.textContent;
+let copyTimer;
+document.getElementById("copy-code").onclick = async () => {
+  const session = generation;
+  try {
+    await invoke("write_clipboard", { text: savedHostCode });
+    if (session !== generation) return;
+    codeHelp.textContent = "Code copied";
+  } catch {
+    if (session !== generation) return;
+    window.getSelection().selectAllChildren(localConnectionCode);
+    codeHelp.textContent = "Code selected. Copy it with your keyboard.";
+  }
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => { codeHelp.textContent = codeHint; }, 2000);
+};
+
 btnModeHost.addEventListener("click", async () => {
+  clearTimeout(copyTimer);
+  codeHelp.textContent = codeHint;
   const session = ++generation;
   document.querySelector("#screen-hosting .info-box").hidden = false;
   activeRole = "host";
   savedHostCode = pairStyle.value === "phrase" ? LinkProtocol.phrase() : LinkProtocol.code();
   signalUrl = pairingServer();
   showScreen(viewHosting);
+  localConnectionCode.classList.toggle("phrase", savedHostCode.includes("-"));
   localConnectionCode.textContent = savedHostCode.includes("-") ? savedHostCode : savedHostCode.slice(0, 3) + " " + savedHostCode.slice(3);
   hostStatusText.textContent = "Starting local pairing…";
   hostStatusDot.className = "status-dot pulsing";
@@ -517,12 +499,13 @@ async function handleOffer(sender, data, route, reply) {
   securityRequestMessage.textContent = "Screen request via " + route + ". Compare " + verifyText(fp) +
     " with the viewer before accepting. Only grant permissions you trust.";
   document.getElementById("approval-permissions").append(document.querySelector(".permissions-checklist"));
-  securityDialog.classList.add("open");
+  setModal(securityDialog, true);
+  btnSecurityDecline.focus();
   btnSecurityDecline.onclick = () => {
     clearTimeout(consentTimer);
     pending = null;
     checkAllowInput.checked = checkAllowClipboard.checked = checkFiles.checked = false;
-    securityDialog.classList.remove("open");
+    setModal(securityDialog, false);
     document.getElementById("host-permissions").append(document.querySelector(".permissions-checklist"));
     decline();
   };
@@ -531,7 +514,7 @@ async function handleOffer(sender, data, route, reply) {
     if (session !== generation || pending !== sender) return;
     clearTimeout(consentTimer);
     clearTimeout(expiryTimer);
-    securityDialog.classList.remove("open");
+    setModal(securityDialog, false);
     document.getElementById("host-permissions").append(document.querySelector(".permissions-checklist"));
     viewer = sender;
     pinned = fp;
@@ -788,14 +771,27 @@ btnStopHosting.addEventListener("click", () => {
 // 2. CLIENT MODE (VIEWER)
 // ----------------------------------------------------
 async function discoverNearby() {
+  if (nearby.value) {
+    inputClientSigUrl.value = "";
+    document.getElementById("address-options").open = false;
+  }
   nearby.replaceChildren(new Option("Searching nearby…", ""));
   const hosts = await invoke("discover_hosts").catch(() => []);
   nearby.replaceChildren(new Option(hosts.length ? "Select a nearby host" : "No nearby hosts found", ""));
   for (const host of hosts) nearby.add(new Option("LinkUp · " + host, host));
 }
-nearby.onchange = () => { inputClientSigUrl.value = nearby.value; };
+nearby.onchange = () => {
+  inputClientSigUrl.value = nearby.value;
+  document.getElementById("address-options").open = false;
+};
+inputClientSigUrl.oninput = () => { nearby.value = ""; };
+document.getElementById("address-options").ontoggle = event => {
+  if (!event.target.open && !nearby.value) inputClientSigUrl.value = "";
+};
 document.getElementById("rescan").onclick = discoverNearby;
 btnModeClient.addEventListener("click", () => {
+  inputHostCode.value = "";
+  document.getElementById("address-options").open = false;
   inputClientSigUrl.value = "";
   showScreen(viewClientConfig);
   discoverNearby();
@@ -805,7 +801,7 @@ btnClientBack.addEventListener("click", resetSession);
 btnClientConnect.addEventListener("click", async () => {
   savedHostCode = inputHostCode.value.trim().toLowerCase().replace(/\s+/g, m => /[a-z]/i.test(inputHostCode.value) ? "-" : "");
   if (!/^(?:[1-9]\d{5}|[a-z]{2,10}(?:-[a-z]{2,10}){2})$/.test(savedHostCode)) return failClient("Enter the six-digit code or three-word phrase.");
-  const target = inputClientSigUrl.value.trim();
+  const target = nearby.value || inputClientSigUrl.value.trim();
   localRoute = target && !/^wss?:\/\//i.test(target) ? target : "";
   if (lanOnly.checked && target && !localRoute) return failClient("Local pairing only is enabled in Settings.");
   signalUrl = localRoute ? "" : target || pairingServer();
@@ -814,13 +810,12 @@ btnClientConnect.addEventListener("click", async () => {
   btnTransferFile.disabled = true;
   savedClientId = "client_" + Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, "0")).join("");
   activeRole = "client";
-  btnToggleSettings.disabled = true;
   clientError.style.display = "none";
   btnClientConnect.disabled = true;
   btnClientConnect.textContent = "Connecting…";
   deadline = setTimeout(() => failClient("Pairing timed out. Check the code and network."), 55000);
   try {
-    setupClientPeerConnection(savedHostCode);
+    setupClientPeerConnection();
     await negotiate(false);
   } catch (err) {
     if (session === generation) failClient(err.message);
@@ -894,7 +889,7 @@ async function preferVideoCodec(pc) {
   }
 }
 
-function setupClientPeerConnection(targetHostCode) {
+function setupClientPeerConnection() {
   peerConnection = new RTCPeerConnection(getIceConfiguration());
   watchPeer(peerConnection);
   pointerChannel = peerConnection.createDataChannel("pointer", { ordered: false, maxRetransmits: 0 });
@@ -917,15 +912,10 @@ function setupClientPeerConnection(targetHostCode) {
   screenChannel.onerror = (err) => {
     console.error("Client screen channel error:", err);
   };
-  let framesReceived = 0;
   screenChannel.onmessage = (e) => {
-    framesReceived++;
     remoteScreenVideo.classList.add("fallback-hidden");
     remoteScreenImg.classList.add("fallback-active");
     remoteScreenImg.src = "data:image/jpeg;base64," + e.data;
-    if (framesReceived % 30 === 0) {
-      remoteHostInfo.textContent = `Viewing Host: ${targetHostCode.slice(0, 3)} ${targetHostCode.slice(3)} | ${framesReceived} frames received`;
-    }
   };
   
 }
@@ -1156,8 +1146,9 @@ function showUpdateDialog(update) {
   updateTitle.textContent = "LinkUp v" + update.latest_version;
   updateDetails.textContent = "Installed v" + update.current_version + "\n\n" + (update.notes || "A new version is available.");
   updateProgressContainer.style.display = "none";
-  updateDialog.classList.add("open");
-  btnUpdateDecline.onclick = () => updateDialog.classList.remove("open");
+  setModal(updateDialog, true);
+  btnUpdateDecline.focus();
+  btnUpdateDecline.onclick = () => setModal(updateDialog, false);
   btnUpdateAccept.onclick = async () => {
     if (activeRole || installing) return;
     installing = true;
@@ -1613,33 +1604,18 @@ function showReconnectionOverlay() {
   if (!overlay) {
     overlay = document.createElement("div");
     overlay.id = "reconnection-overlay";
-    overlay.style.position = "absolute";
-    overlay.style.top = "0";
-    overlay.style.left = "0";
-    overlay.style.width = "100%";
-    overlay.style.height = "100%";
-    overlay.style.background = "rgba(28, 28, 28, 0.85)";
-    overlay.style.backdropFilter = "blur(4px)";
-    overlay.style.zIndex = "9999";
-    overlay.style.display = "flex";
-    overlay.style.flexDirection = "column";
-    overlay.style.alignItems = "center";
-    overlay.style.justifyContent = "center";
-    overlay.style.color = "#fcfbf8";
-    overlay.style.fontFamily = "var(--font-display)";
-    
+    overlay.className = "dialog open";
     overlay.innerHTML = `
-      <div style="text-align: center; max-width: 400px; padding: 32px; background: #f7f4ed; color: #1c1c1c; border-radius: 16px; border: 1px solid #eceae4; box-shadow: rgba(0,0,0,0.15) 0px 10px 30px;">
-        <div style="font-size: 24px; font-weight: 500; margin-bottom: 12px;">Connection Interrupted</div>
-        <p id="reconnection-status-text" style="font-size: 15px; color: var(--body); line-height: 1.6; margin: 0 0 24px 0;">Attempting to restore session...</p>
-        <div style="display: flex; justify-content: center; gap: 12px;">
-          <button class="btn btn-secondary" id="btn-reconnect-cancel" style="padding: 8px 16px; font-size: 14px;">Cancel</button>
-          <button class="btn" id="btn-reconnect-now" style="padding: 8px 16px; font-size: 14px; background: #1c1c1c; color: #fcfbf8;">Retry Now</button>
+      <div class="panel">
+        <h2>Connection interrupted</h2>
+        <p id="reconnection-status-text" role="status"></p>
+        <div class="actions">
+          <button class="btn secondary" id="btn-reconnect-cancel">Cancel</button>
+          <button class="btn" id="btn-reconnect-now">Retry now</button>
         </div>
       </div>
     `;
-    
-    document.body.appendChild(overlay);
+    viewRemoteView.appendChild(overlay);
     
     document.getElementById("btn-reconnect-cancel").onclick = () => {
       cancelReconnection();
@@ -1790,7 +1766,6 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  viewOnboarding.classList.remove("active");
   showScreen(viewSelection);
 
   // Check for updates silently on startup

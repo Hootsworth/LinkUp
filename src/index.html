@@ -9,202 +9,102 @@
 </head>
 <body>
   <div class="app-container">
-    <!-- Header -->
     <header class="app-header">
-      <div class="logo" style="display: flex; align-items: center; gap: 8px;">
-        <img src="logo.png" alt="LinkUp" class="logo-mark">
-        <span>linkup</span><small>v1.1</small>
-      </div>
-      
+      <div class="logo"><img src="logo.png" alt="">LinkUp <small>v1.1.1</small></div>
       <div class="header-actions">
         <span id="service-mode"></span>
-        <button class="btn btn-secondary btn-sm" id="btn-toggle-settings" title="Connection Settings">
-          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-          Settings
-        </button>
+        <button class="btn secondary compact" id="btn-toggle-settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg>Settings</button>
       </div>
     </header>
 
-    <!-- Main Workspace -->
     <main class="workspace">
-      <!-- Ambient Visual Background Wash -->
-      <div class="atmosphere-wash"></div>
-
-
-
-      <!-- ONBOARDING SCREEN (MULTIPLE SLIDES) -->
-      <section id="screen-onboarding" class="screen-view">
-        <div class="glass-panel onboarding-panel">
-          <!-- Slide Container -->
-          <div class="slide-container">
-            <!-- Slide 1: Welcome -->
-            <div class="onboarding-slide active" data-index="0">
-              <div class="slide-icon">
-                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                  <circle cx="9" cy="7" r="4"/>
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
-              </div>
-              <div class="welcome-eyebrow">Welcome to LinkUp</div>
-              <h2>P2P Remote Desktop</h2>
-              <p>LinkUp enables direct, secure, and lightning-fast desktop sharing and input control across networks. Fully open-source and free.</p>
-            </div>
-
-            <!-- Slide 2: Hosting -->
-            <div class="onboarding-slide" data-index="1">
-              <div class="slide-icon">
-                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-                  <line x1="8" y1="21" x2="16" y2="21"/>
-                  <line x1="12" y1="17" x2="12" y2="21"/>
-                </svg>
-              </div>
-              <div class="welcome-eyebrow">Share Screen</div>
-              <h2>Host a session</h2>
-              <p>Share your code privately. Compare the verification characters before approving your viewer and choose whether to allow control.</p>
-            </div>
-
-            <!-- Slide 3: Control -->
-            <div class="onboarding-slide" data-index="2">
-              <div class="slide-icon">
-                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <circle cx="12" cy="12" r="10"/>
-                  <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/>
-                </svg>
-              </div>
-              <div class="welcome-eyebrow">Remote Control</div>
-              <h2>Viewer Mode</h2>
-              <p>Type in the host's 6-digit pairing code to view their screen. Moves, clicks, and keys are captured on your image viewport and executed on the host.</p>
-            </div>
-
-            <!-- Slide 4: WebRTC & TURN -->
-            <div class="onboarding-slide" data-index="3">
-              <div class="slide-icon">
-                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                </svg>
-              </div>
-              <div class="welcome-eyebrow">Peer-to-Peer</div>
-              <h2>WebRTC & TURN Fallback</h2>
-              <p>Enter a code to connect across networks. LinkUp exchanges connection details through its pairing service, then streams directly between devices. Some networks block direct connections.</p>
-            </div>
-          </div>
-
-          <!-- Slide Controls -->
-          <div class="onboarding-footer">
-            <button class="btn btn-secondary btn-sm" id="btn-onboard-skip">Skip</button>
-            <div class="slide-dots">
-              <span class="slide-dot active" data-index="0"></span>
-              <span class="slide-dot" data-index="1"></span>
-              <span class="slide-dot" data-index="2"></span>
-              <span class="slide-dot" data-index="3"></span>
-            </div>
-            <button class="btn btn-sm" id="btn-onboard-next">Next</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 2. MODE SELECTION -->
       <section id="screen-selection" class="screen-view active">
-        <div class="home-heading"><h1>Remote desktop</h1>
-          <p>Share this computer or connect to another one.</p>
+        <div class="home-heading">
+          <h1>Remote desktop</h1>
+          <p>Share this screen or connect to another computer.</p>
         </div>
         <div class="cards-grid">
-          <article class="card" id="btn-mode-host">
+          <article class="card">
             <div class="device-art" aria-hidden="true">
-              <div class="desktop"><div class="wallpaper"></div></div>
-              <svg viewBox="0 0 44 44"><path d="M23 32V12m-8 8 8-8 8 8"/></svg>
+              <div class="desktop"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /></svg></span></div>
             </div>
             <h2>Share my screen</h2>
             <p>Get a private code and choose what your guest can see and control.</p>
-            <button class="btn card-btn">Start hosting <span aria-hidden="true">→</span></button>
+            <button id="btn-mode-host" class="btn">Start hosting <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></button>
           </article>
-          <article class="card" id="btn-mode-client">
+          <article class="card">
             <div class="device-art" aria-hidden="true">
-              <div class="laptop"><div class="wallpaper"></div></div>
-              <svg viewBox="0 0 44 44"><path d="M14 12l8 22 3-9 9-3Z" fill="currentColor"/></svg>
+              <div class="laptop"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z" /></svg></span></div>
             </div>
             <h2>Connect to a device</h2>
-            <p>Find a nearby computer or enter a code or phrase from your host.</p>
-            <button class="btn card-btn btn-secondary">Connect <span aria-hidden="true">→</span></button>
+            <p>Enter a code from your host or find a computer on your network.</p>
+            <button id="btn-mode-client" class="btn secondary">Connect <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></button>
           </article>
         </div>
-        <div class="privacy-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Screen and controls are encrypted between devices.</div>
+        <p class="privacy-note"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="16" r="1" /> <rect x="3" y="10" width="18" height="12" rx="2" /> <path d="M7 10V7a5 5 0 0 1 10 0v3" /></svg>Screen and controls are encrypted between devices.</p>
       </section>
 
-      <!-- 3. HOSTING VIEW -->
       <section id="screen-hosting" class="screen-view">
-        <div class="glass-panel">
-          <div class="welcome-eyebrow" style="text-align: center;">Host session</div>
-          <h2>Share my screen</h2>
-          <div class="status-indicator">
-            <span class="status-dot pulsing" id="host-status-dot"></span>
-            <span class="status-label" id="host-status-text">Connecting to signaling...</span>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="emblem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3" /> <path d="M8 21h8" /> <path d="M12 17v4" /> <path d="m17 8 5-5" /> <path d="M17 3h5v5" /></svg></div>
+            <div>
+              <h1>Share my screen</h1>
+              <div class="status-indicator" role="status">
+                <span class="status-dot pulsing" id="host-status-dot"></span>
+                <span id="host-status-text">Starting…</span>
+              </div>
+            </div>
           </div>
-
           <div class="info-box">
-            <label>Connection code</label>
-            <div class="ip-display" id="local-connection-code">------</div>
-            <p class="info-help">One viewer · expires in 10 minutes. Share privately.</p>
-            <div id="host-ip-info" class="host-ip-info">
-              <span class="host-ip-label">Local address</span>
-              <span id="host-ip-address" class="host-ip-address">...</span>
+            <div class="code-row">
+              <span id="local-connection-code" aria-label="Connection code">------</span>
+              <button id="copy-code" aria-label="Copy connection code" title="Copy code"><svg aria-hidden="true" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg></button>
+            </div>
+            <p id="code-help" role="status">Share privately with one viewer. Expires in 10 minutes.</p>
+            <div class="local-ip">Local address <span id="host-ip-address">…</span></div>
+          </div>
+          <div id="host-permissions">
+            <div class="permissions-checklist">
+              <h2>Viewer permissions</h2>
+              <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z" /></svg>Control mouse and keyboard<input type="checkbox" id="check-allow-input"></label>
+              <label><svg aria-hidden="true" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /></svg>Sync clipboard text<input type="checkbox" id="check-allow-clipboard"></label>
+              <label><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /> <path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z" /> <path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1" /></svg>Send files to this computer<input type="checkbox" id="check-files"></label>
             </div>
           </div>
-
-          <div id="host-permissions"><div class="permissions-checklist">
-            <label style="display: block; margin-bottom: 12px; font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; text-align: center;">Session Permissions</label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
-              <label class="checkbox-label">
-                <input type="checkbox" id="check-allow-input"> Allow control
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="check-allow-clipboard"> Allow clipboard
-              </label>
-            </div>
-            <label class="checkbox-label"><input type="checkbox" id="check-files"> Allow incoming files</label>
-          </div></div>
           <div id="extra-source" hidden>
-            <button class="btn btn-secondary btn-sm" id="share-second">Share a second screen</button>
+            <button class="btn secondary compact" id="share-second">Share a second screen</button>
             <span id="source-status" role="status">View only</span>
           </div>
-          <button class="btn btn-danger" id="btn-stop-hosting">Stop Sharing</button>
+          <div class="actions"><button class="btn danger" id="btn-stop-hosting"><svg aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /></svg>Stop sharing</button></div>
         </div>
       </section>
 
-      <!-- 4. CLIENT CONFIGURATION -->
       <section id="screen-client-config" class="screen-view">
-        <div class="glass-panel">
-          <div class="welcome-eyebrow" style="text-align: center;">Viewer session</div>
-          <h2>Connect to a device</h2>
-          <p class="panel-desc">Enter the host’s code or three words. For internet pairing, leave the address blank.</p>
-
-          <div class="form-group" style="display: flex; flex-direction: column; align-items: center; margin-bottom: 24px;">
-            <label style="margin-bottom: 12px;">Connection Code</label>
-            <input type="text" maxlength="36" autocomplete="off" autocapitalize="none" spellcheck="false" id="input-host-code" aria-label="Connection code or phrase" placeholder="123 456 or crane-yellow-sunset">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="emblem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" /> <path d="M20.054 15.987H3.946" /></svg></div>
+            <div><h1>Connect to a device</h1><p>Enter the six digits or three words from your host.</p></div>
           </div>
-          <div class="button-row" style="margin-bottom:12px">
-            <select id="nearby" aria-label="Nearby hosts" style="flex:1"></select>
-            <button class="btn btn-secondary btn-sm" id="rescan">Refresh</button>
+          <label for="input-host-code">Connection code</label>
+          <input type="text" maxlength="36" autocomplete="off" autocapitalize="none" spellcheck="false" id="input-host-code" placeholder="123 456 or crane-yellow-sunset">
+          <label for="nearby">Nearby computers</label>
+          <div class="nearby-row">
+            <select id="nearby"></select>
+            <button class="btn secondary" id="rescan"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /></svg>Refresh</button>
           </div>
-          <div class="form-group">
-            <label for="input-client-sig-url">Host address (optional)</label>
-            <input type="text" id="input-client-sig-url" placeholder="Local IP or wss:// server from Settings">
-          </div>
-          <label class="checkbox-label"><input type="checkbox" id="viewer-clipboard"> Sync clipboard with host</label>
-          <p class="info-help" id="verification" aria-live="polite"></p>
-          <div class="button-row">
-            <button class="btn btn-secondary" id="btn-client-back">Back</button>
+          <details id="address-options">
+            <summary>Use a specific address</summary>
+            <label for="input-client-sig-url">Local IP or pairing server</label>
+            <input type="text" id="input-client-sig-url" placeholder="Leave blank for automatic pairing">
+          </details>
+          <label class="switch">Sync clipboard with host<input type="checkbox" id="viewer-clipboard"></label>
+          <p id="verification" role="status"></p>
+          <p id="client-error" role="alert"></p>
+          <div class="actions">
+            <button class="btn secondary" id="btn-client-back">Back</button>
             <button class="btn" id="btn-client-connect">Connect</button>
           </div>
-          
-          <div id="client-error" class="error-msg"></div>
-
         </div>
       </section>
 
@@ -248,7 +148,7 @@
             <span id="hud-rate">-- Mbps</span>
           </div>
 
-          <button class="btn btn-secondary btn-sm" id="btn-transfer-file" title="Send File" style="background: transparent; border-color: rgba(255,255,255,0.2); color: white; padding: 0 8px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px;">
+          <button id="btn-transfer-file" title="Send file" aria-label="Send file">
             <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
               <polyline points="17 8 12 3 7 8"/>
@@ -257,7 +157,7 @@
           </button>
           <input type="file" id="input-file-select" style="display: none;">
 
-          <button class="btn btn-danger btn-sm" id="btn-client-disconnect">Disconnect</button>
+          <button class="danger" id="btn-client-disconnect">Disconnect</button>
         </div>
 
         <div class="remote-viewport-container" id="viewport-container">
@@ -282,71 +182,62 @@
         </div>
       </section>
 
-      <!-- 6. SETTINGS WORKSPACE -->
       <section id="screen-settings" class="screen-view">
-        <div class="glass-panel" style="max-width: 580px;">
-          <div class="welcome-eyebrow" style="text-align: center;">Configuration</div>
-          <h2>Settings</h2>
-          <p class="panel-desc">LinkUp pairs over the internet by default. Select a nearby host to pair locally.</p>
-
-          <div class="settings-panel-grid">
-            <div class="form-group"><label for="pair-style">Host pairing</label>
-              <select id="pair-style"><option value="digits">Six digits</option><option value="phrase">Three words</option></select>
-            </div>
-            <div class="form-group"><label for="relay-style">Network profile</label>
-              <select id="relay-style"><option value="direct">Direct (STUN)</option><option value="custom">Custom TURN</option></select>
-            </div>
-            <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
-              <label for="input-sig-url">Custom pairing server (optional)</label>
-              <input type="text" id="input-sig-url" placeholder="Default LinkUp service">
-              <label class="checkbox-label"><input type="checkbox" id="lan-only"> Local pairing only</label>
-            </div>
-            <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
-              <label for="input-turn-url">TURN Server URL</label>
-              <input type="text" id="input-turn-url" value="" placeholder="turn:ip:port (optional)">
-            </div>
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="input-turn-user">TURN Username</label>
-              <input type="text" id="input-turn-user"  placeholder="User">
-            </div>
-            <div class="form-group" style="margin-bottom: 0;">
-              <label for="input-turn-pass">TURN Password (this launch only)</label>
-              <input type="password" id="input-turn-pass"  placeholder="Pass">
-            </div>
-            <p class="info-help" style="grid-column:span 2">Use the system picker to choose your primary screen when accepting a viewer. During a session you can share one additional screen for viewing.</p>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="emblem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg></div><h1>Settings</h1>
           </div>
-
-          <label class="checkbox-label"><input type="checkbox" id="auto-install"> Install signed updates and restart automatically when idle</label>
-          <p id="update-status" class="info-help" role="status"></p>
-          <div class="settings-footer" style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--hairline-strong); padding-top: 20px; margin-top: 24px;">
-            <button id="check-updates" class="btn btn-secondary btn-sm">Check for updates</button>
-            <div class="button-row" style="display: flex; gap: 8px; width: auto;">
-              <button class="btn btn-secondary" id="btn-settings-back">Back</button>
-              <button class="btn" id="btn-save-settings">Save Settings</button>
+          <div class="settings-scroll">
+            <h2>Connection</h2>
+            <div class="field-pair">
+              <div><label for="pair-style">Host code</label>
+                <select id="pair-style"><option value="digits">Six digits</option><option value="phrase">Three words</option></select>
+              </div>
+              <div><label for="relay-style">Network profile</label>
+                <select id="relay-style"><option value="direct">Direct (STUN)</option><option value="custom">Custom TURN</option></select>
+              </div>
             </div>
+            <label class="switch">Local pairing only<input type="checkbox" id="lan-only"></label>
+            <label for="input-sig-url">Custom pairing server (optional)</label>
+            <input type="text" id="input-sig-url" placeholder="Default LinkUp service">
+            <div><label for="input-turn-url">TURN server</label>
+              <input type="text" id="input-turn-url" placeholder="turn:example.com:3478">
+            </div>
+            <div class="field-pair">
+              <div><label for="input-turn-user">TURN username</label>
+                <input type="text" id="input-turn-user" autocomplete="off">
+              </div>
+              <div><label for="input-turn-pass">TURN password (this launch)</label>
+                <input type="password" id="input-turn-pass" autocomplete="off">
+              </div>
+            </div>
+            <h2>Software updates</h2>
+            <label class="switch">Install signed updates and restart when idle<input type="checkbox" id="auto-install"></label>
+            <p id="update-status" role="status"></p>
+          </div>
+          <div class="actions">
+            <button id="check-updates" class="btn secondary">Check for updates</button>
+            <button class="btn secondary" id="btn-settings-back">Cancel</button>
+            <button class="btn" id="btn-save-settings">Save settings</button>
           </div>
         </div>
       </section>
 
-      <!-- Security Request Dialog -->
-      <div id="security-dialog" class="security-modal-overlay">
-        <div class="glass-panel security-panel">
-          <div class="welcome-eyebrow" style="color: #d32f2f; text-align: center;">Verify viewer</div>
-          <h3>Approve screen sharing?</h3>
+      <div id="security-dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="security-title">
+        <div class="panel">
+          <div class="panel-head"><div class="emblem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></svg></div><h2 id="security-title">Approve screen sharing?</h2></div>
+          <p id="security-request-message"></p>
           <div id="approval-permissions"></div>
-          <p id="security-request-message" class="modal-message">A remote user wants to view and control your desktop. Do you accept this request?</p>
-          <div class="button-row modal-actions">
-            <button class="btn btn-danger" id="btn-security-decline">Decline</button>
+          <div class="actions">
+            <button class="btn secondary" id="btn-security-decline">Decline</button>
             <button class="btn" id="btn-security-accept">Accept</button>
           </div>
         </div>
       </div>
 
-      <!-- Update Notification Dialog -->
-      <div id="update-dialog" class="security-modal-overlay">
-        <div class="glass-panel security-panel update-panel">
-          <div class="welcome-eyebrow" style="text-align: center;">Software Update</div>
-          <h3 id="update-title">Update Available</h3>
+      <div id="update-dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="update-title">
+        <div class="panel">
+          <div class="panel-head"><div class="emblem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></svg></div><h2 id="update-title">Update available</h2></div>
           <div id="update-details" class="update-details">
             <!-- Release notes will be dynamically inserted here -->
           </div>
@@ -356,9 +247,9 @@
               <div id="update-progress-bar" class="update-progress-bar"></div>
             </div>
           </div>
-          <div class="button-row" id="update-button-row">
-            <button class="btn btn-secondary" id="btn-update-decline">Remind Me Later</button>
-            <button class="btn" id="btn-update-accept">Install Update</button>
+          <div class="actions" id="update-button-row">
+            <button class="btn secondary" id="btn-update-decline">Remind me later</button>
+            <button class="btn" id="btn-update-accept">Install update</button>
           </div>
         </div>
       </div>
