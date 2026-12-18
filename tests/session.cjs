@@ -44,6 +44,7 @@ async function test() {
     };
     const host = await open(), viewer = await open();
     if (lan) {
+      await host.selectOption("#pair-style", "phrase", {force:true});
       await host.evaluate(() => { inputSigUrl.value = ""; });
       await viewer.exposeFunction("lanExchange", offer => host.evaluate(offer =>
         new Promise(resolve => handleOffer(offer.clientId, offer, "LAN 127.0.0.1", resolve)), offer));
@@ -122,6 +123,13 @@ async function test() {
     assert.equal(await host.locator("#security-dialog.open").count(),0);
     await viewer.evaluate(() => resetSession());
     await host.waitForFunction(() => activeRole === null);
+    await viewer.evaluate(() => showUpdateDialog({latest_version:"1.0.1",current_version:"1.0.0",notes:"<b>Example</b>"}));
+    assert.equal(await viewer.locator("#update-details b").count(),0);
+    await viewer.click("#btn-update-decline");
+    await viewer.click("#btn-toggle-settings");
+    await viewer.click("#check-updates");
+    await viewer.waitForFunction(() => updateStatus.textContent.includes("latest stable"));
+    await viewer.click("#btn-settings-back");
     console.log("PASS pairing, consent, input, clipboard opt-in, file, encoder, dual screens, stats, ICE restart and disconnect");
   } finally { await browser.close(); server.close(); }
 }

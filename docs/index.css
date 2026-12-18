@@ -518,3 +518,46 @@ body {
   70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(76, 175, 80, 0); }
   100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
 }
+.stable-label, .download-help a, .release-summary a {
+  color: #195f50;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.stable-label { font-size: 14px; }
+.download-help { max-width: 700px; margin: 24px auto 0; line-height: 1.6; text-align: center; color: var(--text-muted); font-size: 15px; }
+.platform-card { gap: 12px; }
+.platform-card .card-content { flex: 1; }
+.release-summary { padding: 28px; background: #f0f6f1; border: 1px solid #cfdfd6; border-radius: 16px; color: #273b33; line-height: 1.65; }
+.release-summary h3 { font-size: 28px; font-weight: 500; letter-spacing: -.7px; }
+.release-summary p, .release-summary ul { font-size: 15px; margin: 16px 0; }
+.release-summary ul { padding-left: 20px; }
+.release-summary li + li { margin-top: 8px; }
+#platforms { scroll-margin-top: 65px; }
+@media (max-width: 600px) {
+  .release-summary { padding: 18px; }
+  .platforms-grid { grid-template-columns: 1fr; }
+}
+.platform-card .btn-full { margin-top:0; }
+.github-link { display:inline-flex; gap:6px; align-items:center; text-decoration:none; border-radius:6px; }
+.release-version, .release-summary { overflow-wrap:anywhere; }
+.architecture-diagram svg { max-width:100%; height:auto; }
+@media(max-width:780px) {
+  .landing-container { padding-inline:16px; }
+  .landing-header { flex-direction:column; align-items:flex-start; gap:12px; padding:12px 0; }
+  .header-nav { width:100%; gap:6px; justify-content:space-between; }
+  .nav-link { font-size:clamp(11px,3.4vw,15px); white-space:nowrap; }
+  .github-link { position:absolute; top:8px; right:0; }
+  .hero-section { padding:40px 0; }
+  .welcome-title { font-size:40px; }
+  .welcome-subtitle { font-size:16px; margin-bottom:24px; }
+  .mock-sidebar { display:none; }
+  .mock-content { min-width:0; padding:12px; }
+  .mock-title { font-size:10px; }
+  .mock-body { height:210px; }
+  .app-preview-container { margin-top:32px; }
+  #screen-releases .features-section { padding-inline:0 !important; }
+  #platforms { scroll-margin-top:96px; }
+  .docs-tab-nav { flex-wrap:wrap; }
+}
+@media(prefers-reduced-motion:reduce) { .screen-view.active { animation:none } }

@@ -1,40 +1,21 @@
-name: Deploy GitHub Pages
-
+name: Check landing page
+# The repository publishes main /docs through GitHub Pages' branch source.
+# Avoid racing that deployment with a second Pages artifact deployment.
 on:
   push:
-    branches:
-      - main
-    paths:
-      - 'docs/**'
+    branches: [main]
+    paths: ['docs/**', 'tests/site.test.cjs']
   workflow_dispatch:
-
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages"
-  cancel-in-progress: true
-
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v4
-
-      - name: Upload Artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/checkout@v4
         with:
-          path: './docs'
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/site.test.cjs

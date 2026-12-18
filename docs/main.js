@@ -1,64 +1,69 @@
-// Hardware OS and Architecture Detection
-const RELEASE_BASE = "https://github.com/Hootsworth/LinkUp/releases/download/v0.3.0";
 const RELEASE_PAGE = "https://github.com/Hootsworth/LinkUp/releases/latest";
-
-const LINKS = {
-  mac_silicon: `${RELEASE_BASE}/LinkUp_0.3.0_aarch64.dmg`,
-  mac_intel: `${RELEASE_BASE}/LinkUp_0.3.0_x64.dmg`,
-  windows: `${RELEASE_BASE}/LinkUp_0.3.0_x64-setup.exe`,
-  linux: `${RELEASE_BASE}/linkup_0.3.0_amd64.deb`,
-  generic: RELEASE_PAGE
+const FILES = {
+  apple: "LinkUp_aarch64.dmg",
+  intel: "LinkUp_x64.dmg",
+  windows: "LinkUp_x64-setup.exe",
+  linux: "LinkUp_amd64.deb",
+  appimage: "LinkUp_amd64.AppImage"
 };
 
-function isAppleSilicon() {
+async function detectOS() {
+  const button = document.getElementById("btn-primary-download");
+  const caption = document.getElementById("detected-os-label");
+  if (!button || !caption) return;
+  const ua = navigator.userAgent.toLowerCase();
+  if (/android|iphone|ipad|cros/.test(ua) || (ua.includes("mac") && navigator.maxTouchPoints > 1)) return;
+  let architecture;
   try {
-    const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-    if (!gl) return false;
-    const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
-    if (!debugInfo) return false;
-    const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
-    const vendor = gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL);
-
-    return (
-      (renderer && renderer.toLowerCase().includes("apple")) ||
-      (vendor && vendor.toLowerCase().includes("apple"))
-    );
-  } catch (e) {
-    return false;
-  }
+    const info = await navigator.userAgentData?.getHighEntropyValues(["architecture","bitness"]);
+    if (info?.bitness === "64") architecture = info.architecture;
+  } catch { /* Some browsers intentionally hide the processor. */ }
+  if (!architecture && /x86_64|x64|win64/.test(ua)) architecture = "x86";
+  let platform, name;
+  if (ua.includes("macintosh")) {
+    if (architecture === "arm") [platform,name] = ["apple","Mac (Apple silicon)"];
+    else if (architecture === "x86") [platform,name] = ["intel","Mac (Intel)"];
+    else {
+      button.href = "#platforms";
+      button.textContent = "Choose a Mac download";
+      caption.textContent = "Check About This Mac for Apple silicon or Intel.";
+      return;
+    }
+  } else if (ua.includes("windows") && architecture === "x86") [platform,name] = ["windows","Windows x64"];
+  else if (ua.includes("linux") && architecture === "x86") [platform,name] = ["appimage","Linux x64"];
+  if (!platform) return;
+  button.href = RELEASE_PAGE + "/download/" + FILES[platform];
+  button.textContent = "Download for " + name;
+  caption.textContent = "Latest stable release";
 }
 
-function detectOS() {
-  const btnDownload = document.getElementById("btn-primary-download");
-  const labelOs = document.getElementById("detected-os-label");
-  if (!btnDownload || !labelOs) return;
-
-  const ua = navigator.userAgent.toLowerCase();
-
-  if (ua.includes("macintosh") || ua.includes("mac os")) {
-    if (isAppleSilicon()) {
-      btnDownload.textContent = "Download for Mac (Silicon)";
-      btnDownload.href = LINKS.mac_silicon;
-      labelOs.textContent = "Detected: macOS (Apple Silicon)";
-    } else {
-      btnDownload.textContent = "Download for Mac (Intel)";
-      btnDownload.href = LINKS.mac_intel;
-      labelOs.textContent = "Detected: macOS (Intel)";
-    }
-  } else if (ua.includes("windows") || ua.includes("win32") || ua.includes("win64")) {
-    btnDownload.textContent = "Download for Windows";
-    btnDownload.href = LINKS.windows;
-    labelOs.textContent = "Detected: Windows 10/11";
-  } else if (ua.includes("linux") || ua.includes("ubuntu") || ua.includes("debian")) {
-    btnDownload.textContent = "Download for Linux";
-    btnDownload.href = LINKS.linux;
-    labelOs.textContent = "Detected: Linux (Debian)";
-  } else {
-    btnDownload.textContent = "View all releases";
-    btnDownload.href = LINKS.generic;
-    labelOs.textContent = "Supported platforms: macOS, Windows, Linux";
-  }
+// Download links work without API access. New releases also appear in the
+// changelog without requiring a separate Pages deployment.
+async function refreshRelease() {
+  const list = document.querySelector(".release-changelog");
+  if (!list) return;
+  try {
+    const response = await fetch("https://api.github.com/repos/Hootsworth/LinkUp/releases/latest", {cache:"no-store"});
+    if (!response.ok) return;
+    const release = await response.json();
+    if (release.draft || release.prerelease || !/^v\d+\.\d+\.\d+$/.test(release.tag_name)) return;
+    const tag = release.tag_name;
+    document.getElementById("stable-label").textContent = "Latest stable · " + tag;
+    if (document.getElementById("release-" + tag)) return;
+    const item = document.createElement("article");
+    item.id = "release-" + tag;
+    item.className = "release-summary";
+    const title = document.createElement("h3");
+    title.textContent = "LinkUp " + tag;
+    const body = document.createElement("p");
+    body.style.whiteSpace = "pre-wrap";
+    body.textContent = (release.body || "").replace(/^### /gm, "").replaceAll("**","");
+    const link = document.createElement("a");
+    link.href = RELEASE_PAGE;
+    link.textContent = "Release files on GitHub →";
+    item.append(title,body,link);
+    list.prepend(item);
+  } catch { /* Keep the built-in release notes available offline. */ }
 }
 
 // Single Page View Router
@@ -80,6 +85,7 @@ function handleRouting() {
   });
   
   const activeItem = screens[hash] || screens['#home'];
+  if (hash === "#platforms") requestAnimationFrame(() => document.getElementById("platforms")?.scrollIntoView());
   if (activeItem) {
     if (activeItem.screen) activeItem.screen.classList.add("active");
     if (activeItem.nav) activeItem.nav.classList.add("active");
@@ -122,8 +128,7 @@ window.addEventListener("scroll", handleHeaderScroll);
 window.addEventListener("hashchange", handleRouting);
 window.addEventListener("DOMContentLoaded", () => {
   detectOS();
+  refreshRelease();
   handleRouting();
   handleHeaderScroll();
 });
-
-

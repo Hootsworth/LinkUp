@@ -1,4 +1,4 @@
-# LinkUp v0.9.0
+# LinkUp
 
 <p align="center">
   <strong>High-performance, decentralized peer-to-peer remote desktop application powered by Rust, Tauri, and WebRTC.</strong>
@@ -14,7 +14,17 @@
 
 LinkUp is a Tauri and Rust remote desktop app. WebRTC carries video, audio, input and files. A signaling service exchanges connection descriptions for internet pairing. On a trusted LAN the two apps can exchange them directly.
 
-## What's new in 0.9.0
+## Stable releases
+
+[Get the latest stable installers](https://github.com/Hootsworth/LinkUp/releases/latest) · [Release notes](https://linkup.singulr.tech/#releases)
+
+Upgrade both computers to 1.0 before connecting. Install the current signaling server if you self-host. Do not use the obsolete community TURN profile. Choose Direct in Settings or provide your own TURN credentials.
+
+Starting with 1.0, LinkUp checks the latest stable GitHub release on startup, when the network returns and every six hours while idle. **Settings → Check for updates** runs a manual check. Enable automatic installation and restart while idle if you want future releases installed without a prompt. Otherwise, choose Install Update when prompted. Keep the app in a writable location outside the DMG. Some platforms may require installer approval.
+
+The app verifies the signed update package before installation. A LinkUp updater signature is separate from Apple notarization and Windows publisher signing. These free builds lack those publisher certificates. See [the release process](RELEASING.md) for details.
+
+## Streaming and control
 
 The viewer toolbar includes screen layout, streaming quality, remote shortcuts, clipboard sync, audio playback, file transfer, full screen and live diagnostics. Some options require host permission or support from the system WebView.
 
@@ -33,7 +43,7 @@ After connecting, the host can choose **Share a second screen** in supported sys
 
 Use matching builds on both devices. This protocol is incompatible with the earlier signaling server and direct pairing format.
 
-1. Choose **Host** and privately share the six-digit code. The code expires after ten minutes or one accepted viewer.
+1. Choose **Start hosting** and privately share the six-digit code or three-word phrase. Select the format in Settings. The code expires after ten minutes or one accepted viewer.
 2. On the viewer choose **Connect** and enter the code. Select the host under nearby devices for LAN pairing. If UDP discovery is blocked, enter the host's private IPv4 address. For internet pairing leave the address blank and use the same WSS service on both devices.
 3. Compare the verification characters displayed on the two devices over a separate trusted channel. Decline unexpected requests or any mismatch. The characters come from the viewer's WebRTC certificate. The code alone does not authenticate a person.
 4. Approve viewing and select the screen. Mouse and keyboard control, clipboard sharing and receiving files are separate opt-ins. Clipboard sync also requires the viewer's consent. Control applies to the primary desktop, so share the entire primary display for accurate pointing.
@@ -79,9 +89,9 @@ The session test requires Google Chrome. It uses isolated profiles, local IP can
 
 ## Installation & Download
 
-Pre-compiled platform installers are available on the [Releases Page](https://github.com/Hootsworth/LinkUp/releases) and the public landing page:
+Pre-compiled platform installers are available on the [Releases Page](https://github.com/Hootsworth/LinkUp/releases/latest) and the [landing page](https://linkup.singulr.tech/).
 
-*   **macOS (Apple Silicon / Intel)**: Download and mount the `.dmg` installer.
+*   **macOS (Apple Silicon / Intel)**: Download and mount the `.dmg` installer on macOS 13 or later. Alternatively, run `brew install --cask hootsworth/tap/linkup`. For an existing cask run `brew update` and `brew upgrade --cask linkup`.
 *   **Windows 10 / 11**: Install using the standalone setup `.exe`.
 *   **Linux**: Install the `.deb` package on Ubuntu or Debian-based distributions.
 
@@ -121,7 +131,7 @@ Pre-compiled platform installers are available on the [Releases Page](https://gi
 
 4.  Build the production bundle for your platform:
     ```bash
-    npm run tauri build
+    npm run tauri build -- --config '{"bundle":{"createUpdaterArtifacts":false}}'
     ```
 
 ---

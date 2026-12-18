@@ -54,3 +54,10 @@ test("router refuses duplicate ids, unauthenticated signaling, unsolicited answe
   call(viewer,offer);
   assert.match(viewer.last.message,/Too many/);
 });
+
+test("word pairing codes are valid on both signaling adapters", async () => {
+  const { hostId } = await import("../signaling-server/router.mjs");
+  for (let i=0; i<1000; i++) assert.ok(hostId.test(protocol.phrase()));
+  assert.ok(hostId.test("crane-yellow-sunset"));
+  assert.equal(hostId.test("one-two"), false);
+});

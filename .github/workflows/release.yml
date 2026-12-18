@@ -41,6 +41,9 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils libxtst-dev libx11-dev libxdo-dev xclip libfuse2t64
       - run: npm ci
       - run: npm test
+      - name: Native pairing tests
+        if: runner.os == 'Linux'
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
       - name: Build and sign
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.LINKUP_UPDATER_KEY }}
@@ -62,6 +65,7 @@ jobs:
           }
           case "$RUNNER_OS" in
             macOS)
+              codesign --verify --deep --strict "$base/macos/LinkUp.app"
               cp "$base"/dmg/*.dmg "dist/LinkUp_$ARCH.dmg"
               package "$base"/macos/*.app.tar.gz "LinkUp_$ARCH.app.tar.gz" ;;
             Windows) package "$base"/nsis/*.exe LinkUp_x64-setup.exe ;;
@@ -90,6 +94,7 @@ jobs:
           path: dist
           merge-multiple: true
       - run: node scripts/release.mjs
+      - run: cd dist && sha256sum --check SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: release-assets

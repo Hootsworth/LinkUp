@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LinkUp - Secure Open-Source P2P Remote Desktop</title>
   <link rel="icon" type="image/png" href="logo.png">
-  <link rel="stylesheet" href="index.css">
+  <link rel="stylesheet" href="index.css?v=1">
 </head>
 
 <body>
@@ -35,15 +35,15 @@
     <main class="landing-main">
       <div id="screen-home" class="screen-view active">
         <section class="hero-section">
-          <h1 class="welcome-title">Direct, secure remote desktop.</h1>
-          <p class="welcome-subtitle">Establish low-latency screen sharing and mouse/keyboard injection over WebRTC.
-            Zero-configuration, firewall traversal, and fully open-source.</p>
+          <h1 class="welcome-title">Remote desktop, on your terms.</h1>
+          <p class="welcome-subtitle">Share a screen on your local network, or connect over the internet with a shared signaling server. Free and open source.</p>
 
           <div class="download-container">
-            <a href="#" id="btn-primary-download" class="btn btn-primary">
-              Detecting Operating System...
+            <a class="stable-label" id="stable-label" href="#releases">Latest stable release</a>
+            <a href="https://github.com/Hootsworth/LinkUp/releases/latest" id="btn-primary-download" class="btn btn-primary">
+              View latest downloads
             </a>
-            <div class="download-caption" id="detected-os-label">Checking hardware...</div>
+            <div class="download-caption" id="detected-os-label">macOS, Windows and Linux</div>
           </div>
 
           <div class="app-preview-container">
@@ -63,7 +63,7 @@
                   <div class="mock-pairing-box">
                     <span class="mock-eyebrow">Host Session Active</span>
                     <div class="mock-code" style="font-size: 20px; letter-spacing: 0.5px; margin: 16px 0;">crane-yellow-sunset</div>
-                    <span class="mock-ip">Zero-configuration connection phrase</span>
+                    <span class="mock-ip">Private pairing phrase · expires in 10 minutes</span>
                     <div class="mock-pulse-dot"></div>
                   </div>
                 </div>
@@ -72,23 +72,23 @@
           </div>
         </section>
 
-        <section class="platforms-section">
+        <section id="platforms" class="platforms-section">
           <div class="platforms-grid">
             <div class="platform-card">
               <div class="card-content">
                 <h3>macOS (Apple Silicon)</h3>
-                <p>M1 / M2 / M3 processors</p>
+                <p>Apple M-series processors</p>
               </div>
-              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.4.1/LinkUp_0.4.1_aarch64.dmg"
+              <a href="https://github.com/Hootsworth/LinkUp/releases/latest/download/LinkUp_aarch64.dmg"
                 class="btn btn-ghost btn-full">Download DMG</a>
             </div>
 
             <div class="platform-card">
               <div class="card-content">
-                <h3>macOS (Intel Core)</h3>
+                <h3>macOS (Intel)</h3>
                 <p>Intel-based Mac computers</p>
               </div>
-              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.4.1/LinkUp_0.4.1_x64.dmg"
+              <a href="https://github.com/Hootsworth/LinkUp/releases/latest/download/LinkUp_x64.dmg"
                 class="btn btn-ghost btn-full">Download DMG</a>
             </div>
 
@@ -97,7 +97,7 @@
                 <h3>Windows 10 / 11</h3>
                 <p>64-bit installer setup</p>
               </div>
-              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.4.1/LinkUp_0.4.1_x64-setup.exe"
+              <a href="https://github.com/Hootsworth/LinkUp/releases/latest/download/LinkUp_x64-setup.exe"
                 class="btn btn-ghost btn-full">Download EXE</a>
             </div>
 
@@ -106,23 +106,23 @@
                 <h3>Linux (Ubuntu / Debian)</h3>
                 <p>64-bit Debian package</p>
               </div>
-              <a href="https://github.com/Hootsworth/LinkUp/releases/download/v0.4.1/linkup_0.4.1_amd64.deb"
+              <a href="https://github.com/Hootsworth/LinkUp/releases/latest/download/LinkUp_amd64.deb"
                 class="btn btn-ghost btn-full">Download DEB</a>
+              <a href="https://github.com/Hootsworth/LinkUp/releases/latest/download/LinkUp_amd64.AppImage" class="btn btn-ghost btn-full">Download AppImage</a>
             </div>
           </div>
           
           
-          <div style="text-align: center; margin-top: 32px; font-family: var(--font-mono); font-size: 14px; color: var(--muted);">
-            Or install via Homebrew: <code style="background: rgba(28, 28, 28, 0.04); padding: 4px 8px; border-radius: 4px; color: var(--ink); border: 1px solid #eceae4;">brew install hootsworth/tap/linkup</code>
-          </div>
+          <p class="download-help">Install the same release on both devices. For automatic updates, enable installation while idle in Settings. macOS builds are not notarized and Windows builds have no publisher certificate.</p>
+          <p class="download-help">Install with Homebrew on macOS<br><code>brew install --cask hootsworth/tap/linkup</code></p>
+          <p class="download-help"><a href="https://github.com/Hootsworth/LinkUp/releases/latest">All installers and checksums</a> · <a href="#releases">Release notes</a></p>
         </section>
       </div>
 
       <div id="screen-features" class="screen-view">
         <section class="features-section" id="features-view-content">
-          <h2>Zero Infrastructure.<br>Maximum Speed.</h2>
-          <p class="features-lead">LinkUp connects two devices directly without passing screens through intermediate
-            corporate servers.</p>
+          <h2>Share only what you choose.</h2>
+          <p class="features-lead">Choose a local host, compare verification characters and grant access for one session. Internet connections require a shared WSS endpoint and may need a TURN relay.</p>
 
           <div class="features-grid">
             <div class="feature-item">
@@ -155,8 +155,7 @@
                 </svg>
               </div>
               <h4>Clipboard Synchronization</h4>
-              <p>Native clipboard syncing copies text seamlessly between target systems without browser permission
-                dialogs.</p>
+              <p>Both people must opt in before clipboard text can sync. The host can turn access off at any time.</p>
             </div>
 
             <div class="feature-item">
@@ -168,7 +167,7 @@
                 </svg>
               </div>
               <h4>Multi-Monitor Support</h4>
-              <p>Discover and toggle between multiple active displays dynamically from the viewport settings drawer.</p>
+              <p>Add a second view-only screen and switch between side-by-side and picture-in-picture layouts.</p>
             </div>
           </div>
         </section>
@@ -177,9 +176,20 @@
       <div id="screen-releases" class="screen-view">
         <section class="features-section" style="max-width: 800px; margin: 0 auto; padding: 40px 20px;">
           <h2 style="margin-bottom: 8px;">Release Notes</h2>
-          <p class="features-lead" style="margin-bottom: 40px;">Changelog and release notes for all LinkUp software versions.</p>
+          <p class="features-lead" style="margin-bottom: 40px;">Install the latest stable release on both devices for compatible pairing.</p>
 
           <div class="release-changelog" style="display: flex; flex-direction: column; gap: 48px; text-align: left; width: 100%;">
+            <article class="release-summary" id="release-v1.0.0">
+              <h3>LinkUp v1.0.0</h3>
+              <p>Find nearby computers, choose a code or three-word phrase, and reconnect after short interruptions. The host approves each viewer and can revoke control, clipboard access or incoming files.</p>
+              <ul>
+                <li>Choose Data saver, Balanced, Smooth or Sharp. Live statistics show latency, packet loss and frame rate.</li>
+                <li>Share a second view-only screen in supported system pickers. Control applies to the full primary display.</li>
+                <li>Check for signed updates on startup or in Settings. Automatic installation and restart while idle are optional.</li>
+              </ul>
+              <p><strong>Upgrading from 0.x?</strong> Update both devices and any self-hosted signaling server. Local pairing needs a trusted network. Internet pairing needs a shared WSS server.</p>
+              <a href="https://github.com/Hootsworth/LinkUp/releases/tag/v1.0.0">View release files and checksums →</a>
+            </article>
             <!-- v0.4.1 Release Notes -->
             <div class="release-version" style="border-bottom: 1px solid var(--hairline-strong); padding-bottom: 32px;">
               <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
@@ -320,12 +330,12 @@
 
     <footer class="landing-footer">
       <div class="footer-logo">linkup</div>
-      <p class="footer-copy">© 2026 LinkUp. Open source under Apache 2.0 license.<br>Self-hosted coturn traversal.</p>
+      <p class="footer-copy">© 2026 LinkUp. Open source under Apache 2.0 license.</p>
     </footer>
   </div>
 
-  <script src="main.js"></script>
+  <script src="main.js?v=1"></script>
 </body>
 
-  <!-- deploy trigger -->
+
 </html>
