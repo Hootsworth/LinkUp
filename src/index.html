@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LinkUp Remote Desktop</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="index.css">
   <link rel="icon" type="image/png" href="logo.png">
 </head>
@@ -15,16 +13,17 @@
     <header class="app-header">
       <div class="logo" style="display: flex; align-items: center; gap: 8px;">
         <img src="logo.png" alt="LinkUp" class="logo-mark">
-        <span>linkup</span>
+        <span>linkup</span><small>v0.9</small>
       </div>
       
       <div class="header-actions">
-        <!-- Settings Gear Button -->
+        <span id="service-mode"></span>
         <button class="btn btn-secondary btn-sm" id="btn-toggle-settings" title="Connection Settings">
           <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
+          Settings
         </button>
       </div>
     </header>
@@ -112,68 +111,68 @@
 
       <!-- 2. MODE SELECTION -->
       <section id="screen-selection" class="screen-view active">
-        <div class="cards-grid">
-          <!-- Host Card -->
-          <div class="card" id="btn-mode-host">
-            <div class="card-icon">
-              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-                <line x1="8" y1="21" x2="16" y2="21"/>
-                <line x1="12" y1="17" x2="12" y2="21"/>
-              </svg>
-            </div>
-            <h2>Host Screen</h2>
-            <p>Create a six-digit pairing code, approve the viewer, then stream your selected display as a WebRTC video track.</p>
-            <button class="btn card-btn">Start Hosting</button>
-          </div>
-
-          <!-- Client Card -->
-          <div class="card" id="btn-mode-client">
-            <div class="card-icon">
-              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/>
-                <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/>
-              </svg>
-            </div>
-            <h2>Control Remote Screen</h2>
-            <p>Enter a host code to receive the HD stream and send mouse, keyboard, and clipboard events over a separate control channel.</p>
-            <button class="btn card-btn btn-secondary">Connect to Host</button>
-          </div>
+        <div class="home-heading"><h1>Remote desktop</h1>
+          <p>Share this computer or connect to another one.</p>
         </div>
+        <div class="cards-grid">
+          <article class="card" id="btn-mode-host">
+            <div class="device-art" aria-hidden="true">
+              <div class="desktop"><div class="wallpaper"></div></div>
+              <svg viewBox="0 0 44 44"><path d="M23 32V12m-8 8 8-8 8 8"/></svg>
+            </div>
+            <h2>Share my screen</h2>
+            <p>Get a private code and choose what your guest can see and control.</p>
+            <button class="btn card-btn">Start hosting <span aria-hidden="true">→</span></button>
+          </article>
+          <article class="card" id="btn-mode-client">
+            <div class="device-art" aria-hidden="true">
+              <div class="laptop"><div class="wallpaper"></div></div>
+              <svg viewBox="0 0 44 44"><path d="M14 12l8 22 3-9 9-3Z" fill="currentColor"/></svg>
+            </div>
+            <h2>Connect to a device</h2>
+            <p>Find a nearby computer or enter a six-digit code from your host.</p>
+            <button class="btn card-btn btn-secondary">Connect <span aria-hidden="true">→</span></button>
+          </article>
+        </div>
+        <div class="privacy-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Screen and controls are encrypted between devices.</div>
       </section>
 
       <!-- 3. HOSTING VIEW -->
       <section id="screen-hosting" class="screen-view">
         <div class="glass-panel">
-          <div class="welcome-eyebrow" style="text-align: center;">Hosting Server</div>
-          <h2>Screen Sharing Host</h2>
+          <div class="welcome-eyebrow" style="text-align: center;">Host session</div>
+          <h2>Share my screen</h2>
           <div class="status-indicator">
             <span class="status-dot pulsing" id="host-status-dot"></span>
             <span class="status-label" id="host-status-text">Connecting to signaling...</span>
           </div>
 
           <div class="info-box">
-            <label>Your Connection Code</label>
+            <label>Connection code</label>
             <div class="ip-display" id="local-connection-code">------</div>
-            <p class="info-help">Share this 6-digit code with the remote viewer to start the session.</p>
+            <p class="info-help">One viewer · expires in 10 minutes. Share privately.</p>
             <div id="host-ip-info" class="host-ip-info">
-              <span class="host-ip-label">Your Host IP Address</span>
+              <span class="host-ip-label">Local address</span>
               <span id="host-ip-address" class="host-ip-address">...</span>
             </div>
           </div>
 
-          <div class="permissions-checklist">
+          <div id="host-permissions"><div class="permissions-checklist">
             <label style="display: block; margin-bottom: 12px; font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; text-align: center;">Session Permissions</label>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
               <label class="checkbox-label">
-                <input type="checkbox" id="check-allow-input" checked> Allow Control
+                <input type="checkbox" id="check-allow-input"> Allow control
               </label>
               <label class="checkbox-label">
-                <input type="checkbox" id="check-allow-clipboard" checked> Allow Clipboard
+                <input type="checkbox" id="check-allow-clipboard"> Allow clipboard
               </label>
             </div>
+            <label class="checkbox-label"><input type="checkbox" id="check-files"> Allow incoming files</label>
+          </div></div>
+          <div id="extra-source" hidden>
+            <button class="btn btn-secondary btn-sm" id="share-second">Share a second screen</button>
+            <span id="source-status" role="status">View only</span>
           </div>
-
           <button class="btn btn-danger" id="btn-stop-hosting">Stop Sharing</button>
         </div>
       </section>
@@ -181,14 +180,14 @@
       <!-- 4. CLIENT CONFIGURATION -->
       <section id="screen-client-config" class="screen-view">
         <div class="glass-panel">
-          <div class="welcome-eyebrow" style="text-align: center;">Pair Session</div>
-          <h2>Connect to Remote Screen</h2>
-          <p class="panel-desc">Enter the 6-digit connection code generated by the hosting machine.</p>
+          <div class="welcome-eyebrow" style="text-align: center;">Viewer session</div>
+          <h2>Connect to a device</h2>
+          <p class="panel-desc">Enter the six-digit code shown on the host.</p>
 
           <div class="form-group" style="display: flex; flex-direction: column; align-items: center; margin-bottom: 24px;">
             <label style="margin-bottom: 12px;">Connection Code</label>
             <div class="segmented-code-container" id="segmented-code-container">
-              <input type="text" id="input-host-code" class="hidden-code-input" maxlength="6" pattern="\d*" autocomplete="off">
+              <input type="text" id="input-host-code" aria-label="Host connection code" class="hidden-code-input" maxlength="7" inputmode="numeric" pattern="\d*" autocomplete="off">
               <div class="code-slot-grid">
                 <div class="code-slot">-</div>
                 <div class="code-slot">-</div>
@@ -200,15 +199,16 @@
             </div>
           </div>
 
-          <div class="form-group" style="margin-top: 15px; margin-bottom: 24px;">
-            <label for="input-client-sig-url">Host IP Address / Signaling URL</label>
-            <div class="minimalist-input-group">
-              <span class="input-prefix">IP:</span>
-              <input type="text" id="input-client-sig-url" placeholder="e.g. 192.168.1.50">
-            </div>
-            <span class="info-help" style="margin-top: 6px; display: block; font-size: 11px; line-height: 1.4; text-align: left;">Copy the 'Host IP Address' displayed on the host machine. Defaults to localhost if blank.</span>
+          <div class="button-row" style="margin-bottom:12px">
+            <select id="nearby" aria-label="Nearby hosts" style="flex:1"></select>
+            <button class="btn btn-secondary btn-sm" id="rescan">Refresh</button>
           </div>
-
+          <div class="form-group">
+            <label for="input-client-sig-url">Host address (optional)</label>
+            <input type="text" id="input-client-sig-url" placeholder="Local IP or wss:// server from Settings">
+          </div>
+          <label class="checkbox-label"><input type="checkbox" id="viewer-clipboard"> Sync clipboard with host</label>
+          <p class="info-help" id="verification" aria-live="polite"></p>
           <div class="button-row">
             <button class="btn btn-secondary" id="btn-client-back">Back</button>
             <button class="btn" id="btn-client-connect">Connect</button>
@@ -216,12 +216,6 @@
           
           <div id="client-error" class="error-msg"></div>
 
-          <div class="recent-sessions-container" id="recent-sessions-container" style="margin-top: 32px; border-top: 1px solid var(--hairline-strong); padding-top: 24px; width: 100%; display: none;">
-            <label style="display: block; margin-bottom: 12px; font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase;">Recent Connections</label>
-            <div class="recent-list" id="recent-list-items" style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-              <!-- Rendered programmatically -->
-            </div>
-          </div>
         </div>
       </section>
 
@@ -234,7 +228,30 @@
             <span id="remote-host-info">Connected</span>
           </div>
           
-          <div class="floating-hud-stats" id="hud-stats">
+          <select id="view-mode" aria-label="Screen layout" disabled>
+            <option value="primary">Screen 1</option><option value="second">Screen 2</option>
+            <option value="split">Side by side</option><option value="pip">Picture in picture</option>
+          </select>
+          <select id="quality" aria-label="Streaming quality">
+            <option value="saver">Data saver</option><option value="balanced" selected>Balanced</option>
+            <option value="smooth">Smooth</option><option value="sharp">Sharp</option>
+          </select>
+          <select id="shortcuts" aria-label="Send shortcut" disabled>
+            <option value="">Keys</option><option value="switch">Alt + Tab</option>
+            <option value="command">Cmd + Tab</option><option value="desktop">Win + D</option>
+            <option value="escape">Escape</option>
+          </select>
+          <button id="toggle-clipboard" disabled aria-pressed="false" aria-label="Clipboard sync" title="Clipboard sync">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="2" width="8" height="5" rx="1"/><path d="M8 5H4v17h16V5h-4M8 12h8m-8 4h6"/></svg>
+          </button>
+          <button id="toggle-stats" aria-expanded="false" aria-controls="hud-stats">Stats</button>
+          <button id="toggle-sound" disabled>Audio off</button>
+          <button id="toggle-fullscreen" title="Toggle full screen" aria-label="Toggle full screen">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg>
+          </button>
+          <div class="floating-hud-stats" id="hud-stats" hidden>
+            <span id="hud-codec">Codec —</span><span id="hud-loss">Loss —</span>
+            <span id="hud-jitter">Jitter —</span><span id="hud-encode">Encode —</span>
             <span id="hud-type">P2P</span>
             <span id="hud-ping">-- ms</span>
             <span id="hud-res">--x--</span>
@@ -255,6 +272,7 @@
         </div>
 
         <div class="remote-viewport-container" id="viewport-container">
+          <video id="second-screen" autoplay playsinline muted hidden></video>
           <video id="remote-screen-video" autoplay playsinline muted tabindex="0"></video>
           <img id="remote-screen-img" src="" alt="Waiting for remote screen stream..." tabindex="0">
           
@@ -280,12 +298,12 @@
         <div class="glass-panel" style="max-width: 580px;">
           <div class="welcome-eyebrow" style="text-align: center;">Configuration</div>
           <h2>Settings</h2>
-          <p class="panel-desc">Customize signaling server, TURN options, and capture source.</p>
+          <p class="panel-desc">Leave these fields empty for local pairing.</p>
 
           <div class="settings-panel-grid">
             <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
               <label for="input-sig-url">Signaling Server URL</label>
-              <input type="text" id="input-sig-url" value="ws://localhost:8080" placeholder="ws://...">
+              <input type="text" id="input-sig-url" placeholder="wss://… (blank for LAN only)">
             </div>
             <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
               <label for="input-turn-url">TURN Server URL</label>
@@ -293,22 +311,17 @@
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label for="input-turn-user">TURN Username</label>
-              <input type="text" id="input-turn-user" value="linkupuser" placeholder="User">
+              <input type="text" id="input-turn-user"  placeholder="User">
             </div>
             <div class="form-group" style="margin-bottom: 0;">
-              <label for="input-turn-pass">TURN Password</label>
-              <input type="password" id="input-turn-pass" value="linkuppassword" placeholder="Pass">
+              <label for="input-turn-pass">TURN Password (this launch only)</label>
+              <input type="password" id="input-turn-pass"  placeholder="Pass">
             </div>
-            <div class="form-group" id="settings-display-field" style="grid-column: span 2; margin-bottom: 0;">
-              <label for="select-display">Capture Display</label>
-              <select id="select-display">
-                <option value="0">Display 1 (Primary)</option>
-              </select>
-            </div>
+            <p class="info-help" style="grid-column:span 2">Use the system picker to choose your primary screen when accepting a viewer. During a session you can share one additional screen for viewing.</p>
           </div>
 
           <div class="settings-footer" style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--hairline-strong); padding-top: 20px; margin-top: 24px;">
-            <span class="settings-version">v0.3.0</span>
+            <span class="settings-version">v0.9.0</span>
             <div class="button-row" style="display: flex; gap: 8px; width: auto;">
               <button class="btn btn-secondary" id="btn-settings-back">Back</button>
               <button class="btn" id="btn-save-settings">Save Settings</button>
@@ -320,8 +333,9 @@
       <!-- Security Request Dialog -->
       <div id="security-dialog" class="security-modal-overlay">
         <div class="glass-panel security-panel">
-          <div class="welcome-eyebrow" style="color: #d32f2f; text-align: center;">Security Handshake</div>
-          <h3>Incoming Connection</h3>
+          <div class="welcome-eyebrow" style="color: #d32f2f; text-align: center;">Verify viewer</div>
+          <h3>Approve screen sharing?</h3>
+          <div id="approval-permissions"></div>
           <p id="security-request-message" class="modal-message">A remote user wants to view and control your desktop. Do you accept this request?</p>
           <div class="button-row modal-actions">
             <button class="btn btn-danger" id="btn-security-decline">Decline</button>
@@ -353,6 +367,9 @@
     </main>
   </div>
 
+  <script src="config.js"></script>
+  <script src="protocol.js"></script>
+  <script src="stream.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

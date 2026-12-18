@@ -33,10 +33,13 @@ jobs:
         if: matrix.platform == 'ubuntu-latest'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils libxtst-dev libx11-dev libxdo-dev xclip
 
       - name: Install JS dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Test protocol and streaming
+        run: npm test
 
       - name: Build Tauri App
         uses: tauri-apps/tauri-action@v0

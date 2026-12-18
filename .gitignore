@@ -27,3 +27,6 @@ bin/
 
 # Local Roadmaps
 roadmap.md
+
+# Local Worker state
+signaling-server/.wrangler/

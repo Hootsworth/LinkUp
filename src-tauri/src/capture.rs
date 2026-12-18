@@ -10,15 +10,14 @@ mod macos {
         None
     }
 
-    pub fn set_display_index(_index: usize) {}
     pub fn set_quality(_q: u8) {}
 }
 
 #[cfg(target_os = "windows")]
 mod windows {
-    use std::sync::{Mutex, LazyLock};
-    use std::sync::atomic::{AtomicU8, Ordering};
     use dxgi_capture_rs::DXGIManager;
+    use std::sync::atomic::{AtomicU8, Ordering};
+    use std::sync::{LazyLock, Mutex};
 
     static DXGI_MANAGER: LazyLock<Mutex<Option<DXGIManager>>> = LazyLock::new(|| Mutex::new(None));
     static JPEG_QUALITY: AtomicU8 = AtomicU8::new(78);
@@ -55,8 +54,19 @@ mod windows {
                     }
                     let mut jpeg_bytes = Vec::new();
                     let quality = JPEG_QUALITY.load(Ordering::Relaxed);
-                    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg_bytes, quality);
-                    if encoder.encode(&rgb_bytes, width as u32, height as u32, image::ColorType::Rgb8).is_ok() {
+                    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(
+                        &mut jpeg_bytes,
+                        quality,
+                    );
+                    if encoder
+                        .encode(
+                            &rgb_bytes,
+                            width as u32,
+                            height as u32,
+                            image::ColorType::Rgb8,
+                        )
+                        .is_ok()
+                    {
                         Some(jpeg_bytes)
                     } else {
                         None
@@ -68,30 +78,26 @@ mod windows {
             None
         }
     }
-
-    pub fn set_display_index(_index: usize) {
-        // Multi-monitor support fallback for Windows DXGI
-    }
 }
 
 #[cfg(target_os = "macos")]
-pub use macos::{get_latest_frame, start_capture, stop_capture, set_display_index, set_quality};
+pub use macos::{get_latest_frame, set_quality, start_capture, stop_capture};
 
 #[cfg(target_os = "windows")]
-pub use windows::{get_latest_frame, start_capture, stop_capture, set_display_index, set_quality};
+pub use windows::{get_latest_frame, set_quality, start_capture, stop_capture};
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 mod fallback {
     pub fn start_capture() -> Result<(), String> {
-        Ok(())
+        Err("This desktop requires screen picker support".into())
     }
     pub fn stop_capture() {}
     pub fn get_latest_frame() -> Option<Vec<u8>> {
         None
     }
-    pub fn set_display_index(_index: usize) {}
+
     pub fn set_quality(_q: u8) {}
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub use fallback::{get_latest_frame, start_capture, stop_capture, set_display_index, set_quality};
+pub use fallback::{get_latest_frame, set_quality, start_capture, stop_capture};

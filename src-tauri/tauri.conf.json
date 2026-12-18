@@ -14,6 +14,8 @@
         "title": "LinkUp Remote Desktop",
         "width": 900,
         "height": 700,
+        "minWidth": 540,
+        "minHeight": 520,
         "resizable": true
       }
     ],

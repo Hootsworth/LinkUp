@@ -1,4 +1,4 @@
-# LinkUp
+# LinkUp v0.9.0
 
 <p align="center">
   <strong>High-performance, decentralized peer-to-peer remote desktop application powered by Rust, Tauri, and WebRTC.</strong>
@@ -12,49 +12,68 @@
 
 ---
 
-LinkUp connects two devices directly without piping screens, mouse coordinates, keyboard inputs, or files through corporate servers. By leveraging direct P2P connections, LinkUp achieves ultra-low latency remote control, secure end-to-end encryption, and smooth 60fps interaction.
+LinkUp is a Tauri and Rust remote desktop app. WebRTC carries video, audio, input and files. A signaling service exchanges connection descriptions for internet pairing. On a trusted LAN the two apps can exchange them directly.
 
-## Key Features
+## What's new in 0.9.0
 
-*   ⚡ **LinkUp Direct-Sync Handshake (LDSH)**: A decentralized connection handshake. If devices are on the same local network (or you have direct routing), connect instantly via a direct local HTTP pairing loop on port `8081` bypassing signaling servers entirely.
-*   🎥 **Dynamic WebRTC Adaption**: Real-time bandwidth, framerate, and resolution tracking. The host dynamically adapts video tracks to match network conditions and ping times.
-*   📁 **P2P File Transfer with Backpressure**: Share files directly with a visual progress overlay. The transfer engine manages 64KB chunks using WebRTC data channel flow control (`onbufferedamountlow`), preventing memory bottlenecks.
-*   📋 **Native Clipboard Monitoring**: Active clipboard changes are watched by a native Rust thread in the background, keeping clipboard sync light and instantaneous.
-*   🔒 **Pointer Lock Capture**: Capture mouse inputs professionally inside the client viewport by locking cursor states, translating physical delta changes to absolute coordinates on the host.
-*   🔊 **System Loopback Audio**: Stream loopback system audio from the host directly alongside the WebRTC video stream for a fully immersive remote experience.
-*   🖼️ **Binary JPEG Compatibility Stream**: Automatically falls back to high-frequency raw binary JPEG transport using Tauri IPC and object Blobs if WebRTC video tracks are blocked.
+The viewer toolbar includes screen layout, streaming quality, remote shortcuts, clipboard sync, audio playback, file transfer, full screen and live diagnostics. Some options require host permission or support from the system WebView.
 
----
+| Profile | Resolution target | Maximum frame rate | Video budget |
+| --- | --- | --- | --- |
+| Data saver | 720p | 18 fps | 1.5 Mbps |
+| Balanced | 1080p | 30 fps | 4 Mbps |
+| Smooth | 1080p | 60 fps | 8 Mbps |
+| Sharp | Source up to 4320p | 30 fps | 12 Mbps |
 
-## Architecture Overview
+These are ceilings. The host adjusts encoding using available bandwidth, round-trip time, jitter, packet loss, dropped frames and encoder load. A quiet screen can drop to 8 fps. WebRTC chooses the encoder, with a preference for power-efficient codecs when reported. Open **Stats** to inspect the negotiated codec, relay use, latency, loss, jitter, encoding time, resolution, frame rate and aggregate video bitrate.
 
-LinkUp uses a dual-mode WebRTC signaling architecture:
+After connecting, the host can choose **Share a second screen** in supported system pickers. The viewer can then select either screen, side by side or picture in picture. Both feeds share the video budget. The second screen is view-only. The host can stop sharing it independently. For input, always select the full primary display as screen 1. The app disables input for captures reported as a window or tab.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Client as Client Viewer
-    actor Host as Host Desktop
-    
-    rect rgb(240, 240, 240)
-        Note over Client, Host: Mode A: Traditional WebSocket Signaling
-        Client->>Signaling Server: Register Client Session
-        Host->>Signaling Server: Register Host Session with 6-Digit Code
-        Client->>Signaling Server: Send SDP Offer (Targeting Host Code)
-        Signaling Server->>Host: Deliver SDP Offer
-        Host->>Client: Send SDP Answer & ICE Candidates
-    end
+## Connect two devices
 
-    rect rgb(230, 245, 230)
-        Note over Client, Host: Mode B: LinkUp Direct-Sync Handshake (LDSH)
-        Host->>Host: Listen locally on HTTP 0.0.0.0:8081
-        Client->>Client: Gather all ICE candidates (Vanilla ICE)
-        Client->>Host: HTTP POST /pair (SDP Offer + Candidates)
-        Host->>Client: HTTP 200 OK (SDP Answer + Candidates)
-    end
-    
-    Client->>Host: Establish Direct P2P WebRTC Connection
+Use matching builds on both devices. This protocol is incompatible with the earlier signaling server and direct pairing format.
+
+1. Choose **Host** and privately share the six-digit code. The code expires after ten minutes or one accepted viewer.
+2. On the viewer choose **Connect** and enter the code. Select the host under nearby devices for LAN pairing. If UDP discovery is blocked, enter the host's private IPv4 address. For internet pairing leave the address blank and use the same WSS service on both devices.
+3. Compare the verification characters displayed on the two devices over a separate trusted channel. Decline unexpected requests or any mismatch. The characters come from the viewer's WebRTC certificate. The code alone does not authenticate a person.
+4. Approve viewing and select the screen. Mouse and keyboard control, clipboard sharing and receiving files are separate opt-ins. Clipboard sync also requires the viewer's consent. Control applies to the primary desktop, so share the entire primary display for accurate pointing.
+5. Double-click inside the video to lock the pointer. Escape unlocks it. The host can revoke control during a session or stop sharing.
+
+On a brief interruption the host waits up to 30 seconds. The viewer retries ICE negotiation up to five times using the existing peer connection. Both peers check the original certificate fingerprint. A closed session, expired timeout or change of device requires fresh pairing.
+
+## Connectivity and cost
+
+- The default build has **no hosted signaling endpoint**. Nearby discovery uses IPv4 UDP broadcast on port 8081. Direct pairing uses HTTP on TCP 8081, so the code and connection descriptions are visible on the network. Use only on trusted LANs. Never forward this port to the internet. Screen and control traffic use encrypted WebRTC channels.
+- The app uses Google STUN for address discovery. Networks blocking direct WebRTC may require an independently operated TURN relay. Enter TURN credentials in Settings on both devices. Passwords last for the current launch. No paid relay is bundled.
+- The optional Worker uses a single SQLite-backed Durable Object. It forwards pairing messages and keeps short-lived attempt counters by source IP. Free plan limits can interrupt pairing. No paid plan is required by the code. See [Cloudflare plan limits](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+- The app sends ordinary pointer moves on an unordered channel. Drags, clicks, scrolling and physical keyboard events use a reliable channel. Input is scoped to the viewer window. OS-reserved shortcuts, IME composition, and Wayland input are not guaranteed. Linux input uses X11 through rdev. Files are buffered in memory up to 256 MiB. Clipboard text is limited to 12,000 UTF-16 units.
+
+### Configure internet pairing
+
+From the repository root, run the following only when ready to publish on your own Cloudflare Workers Free account.
+
+```bash
+cd signaling-server
+npx wrangler@4 login
+npx wrangler@4 deploy
 ```
+
+Use the returned workers.dev hostname with the `wss://` scheme. Enter it in Settings on both devices, or set `window.LINKUP_SIGNAL_URL` in `src/config.js` before building the app to make code-only pairing the default. Never put credentials in that file. A saved Settings override takes precedence. Only use a signaling service you trust.
+
+For local development run `npm ci --prefix signaling-server` and `node signaling-server/server.js`. This binds to loopback. Use `ws://127.0.0.1:8080` in Settings for both local peers. Non-loopback signaling requires WSS.
+
+### Verification
+
+```bash
+npm test
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+npm ci --prefix signaling-server
+npm install --no-save --package-lock=false playwright-core
+node tests/session.cjs
+TEST_LAN=1 node tests/session.cjs
+```
+
+The session test requires Google Chrome. It uses isolated profiles, local IP candidates, synthetic video and mocked native commands. The LAN variant simulates the Tauri exchange. To test the Worker, start `npx wrangler@4 dev --local --port 8798` in signaling-server and run `TEST_SIGNAL_URL=ws://127.0.0.1:8798 node tests/session.cjs` from the root. Verify actual LAN discovery, physical input, capture permissions, network loss and cross-network TURN separately on two devices.
 
 ---
 
@@ -72,14 +91,14 @@ Pre-compiled platform installers are available on the [Releases Page](https://gi
 
 ### Prerequisites
 
-1.  **Node.js**: Ensure Node.js v18+ or v20+ is installed.
+1.  **Node.js**: Use Node.js 22 or newer.
 2.  **Rust & Cargo**: Follow the setup at [rustup.rs](https://rustup.rs/).
 3.  **Tauri CLI Dependencies**:
     *   **macOS**: Native Xcode command line tools.
     *   **Windows**: Visual Studio C++ Build Tools.
     *   **Linux**: Webkit2GTK, AppIndicator, and development packages:
         ```bash
-        sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+        sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils libxtst-dev libx11-dev libxdo-dev xclip
         ```
 
 ### Getting Started
