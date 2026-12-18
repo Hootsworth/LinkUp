@@ -91,7 +91,7 @@ The session test requires Google Chrome. It uses isolated profiles, local IP can
 
 Pre-compiled platform installers are available on the [Releases Page](https://github.com/Hootsworth/LinkUp/releases/latest) and the [landing page](https://linkup.singulr.tech/).
 
-*   **macOS (Apple Silicon / Intel)**: Download and mount the `.dmg` installer on macOS 13 or later. Alternatively, run `brew install --cask hootsworth/tap/linkup`. For an existing cask run `brew update` and `brew upgrade --cask linkup`.
+*   **macOS (Apple Silicon / Intel)**: Download and mount the `.dmg` installer on macOS 13 or later. Alternatively, run `brew install --cask hootsworth/tap/linkup`. For an existing cask run `brew update` and `brew upgrade --cask --greedy hootsworth/tap/linkup`.
 *   **Windows 10 / 11**: Install using the standalone setup `.exe`.
 *   **Linux**: Install the `.deb` package on Ubuntu or Debian-based distributions.
 
