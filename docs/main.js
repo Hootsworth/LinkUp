@@ -10,6 +10,9 @@ const FILES = {
 async function detectOS() {
   const button = document.getElementById("btn-primary-download");
   const caption = document.getElementById("detected-os-label");
+  const label = button?.querySelector?.("span") || button;
+  const allDownloads = document.querySelector?.(".actions .text-link");
+  if (allDownloads) allDownloads.hidden = true;
   if (!button || !caption) return;
   const ua = navigator.userAgent.toLowerCase();
   if (/android|iphone|ipad|cros/.test(ua) || (ua.includes("mac") && navigator.maxTouchPoints > 1)) return;
@@ -25,16 +28,16 @@ async function detectOS() {
     else if (architecture === "x86") [platform,name] = ["intel","Mac (Intel)"];
     else {
       button.href = "#platforms";
-      button.textContent = "Choose a Mac download";
+      label.textContent = "Choose Mac installer";
       caption.textContent = "Check About This Mac for Apple silicon or Intel.";
       return;
     }
   } else if (ua.includes("windows") && architecture === "x86") [platform,name] = ["windows","Windows x64"];
   else if (ua.includes("linux") && architecture === "x86") [platform,name] = ["appimage","Linux x64"];
   if (!platform) return;
+  if (allDownloads) allDownloads.hidden = false;
   button.href = RELEASE_PAGE + "/download/" + FILES[platform];
-  button.textContent = "Download for " + name;
-  caption.textContent = "Latest stable release";
+  label.textContent = "Download for " + name;
 }
 
 // Download links work without API access. New releases also appear in the
@@ -48,12 +51,15 @@ async function refreshRelease() {
     const release = await response.json();
     if (release.draft || release.prerelease || !/^v\d+\.\d+\.\d+$/.test(release.tag_name)) return;
     const tag = release.tag_name;
-    document.getElementById("stable-label").textContent = "Latest stable · " + tag;
+    const current = document.getElementById("stable-label");
+    if (tag.localeCompare(current.textContent, "en", {numeric:true}) <= 0) return;
+    current.textContent = tag;
+    document.getElementById("news").textContent = "See what’s new";
     if (document.getElementById("release-" + tag)) return;
     const item = document.createElement("article");
     item.id = "release-" + tag;
     item.className = "release-summary";
-    const title = document.createElement("h3");
+    const title = document.createElement("h2");
     title.textContent = "LinkUp " + tag;
     const body = document.createElement("p");
     body.style.whiteSpace = "pre-wrap";
@@ -66,69 +72,69 @@ async function refreshRelease() {
   } catch { /* Keep the built-in release notes available offline. */ }
 }
 
-// Single Page View Router
-function handleRouting() {
-  const hash = window.location.hash || '#home';
-  
-  const screens = {
-    '#home': { screen: document.getElementById("screen-home"), nav: document.getElementById("nav-home") },
-    '#features': { screen: document.getElementById("screen-features"), nav: document.getElementById("nav-features") },
-    '#releases': { screen: document.getElementById("screen-releases"), nav: document.getElementById("nav-releases") }
-  };
-
-  const hasRoutingScreens = Object.values(screens).some(item => item.screen !== null);
-  if (!hasRoutingScreens) return;
-  
-  Object.values(screens).forEach(item => {
-    if (item.screen) item.screen.classList.remove("active");
-    if (item.nav) item.nav.classList.remove("active");
-  });
-  
-  const activeItem = screens[hash] || screens['#home'];
-  if (hash === "#platforms") requestAnimationFrame(() => document.getElementById("platforms")?.scrollIntoView());
-  if (activeItem) {
-    if (activeItem.screen) activeItem.screen.classList.add("active");
-    if (activeItem.nav) activeItem.nav.classList.add("active");
-  }
-}
-
-// Tabs Switcher for Documentation Page
-function switchTab(tabId) {
-  document.querySelectorAll('.docs-tab-btn').forEach(btn => {
-    btn.classList.remove('active');
-  });
-  document.querySelectorAll('.docs-tab-pane').forEach(pane => {
-    pane.classList.remove('active');
-  });
-
-  const targetBtn = Array.from(document.querySelectorAll('.docs-tab-btn')).find(btn => {
-    const clickAttr = btn.getAttribute('onclick') || '';
-    return clickAttr.includes(tabId);
-  });
-  const targetPane = document.getElementById('pane-' + tabId);
-
-  if (targetBtn) targetBtn.classList.add('active');
-  if (targetPane) targetPane.classList.add('active');
-}
-window.switchTab = switchTab;
-
-// Sticky Header Scroll Effect
-function handleHeaderScroll() {
-  const header = document.querySelector(".landing-header");
-  if (header) {
-    if (window.scrollY > 10) {
-      header.classList.add("scrolled");
-    } else {
-      header.classList.remove("scrolled");
+function routePage() {
+  const hash = location.hash.slice(1);
+  const screens = document.querySelectorAll(".screen-view");
+  if (screens.length) {
+    const page = ["features", "releases"].includes(hash) ? hash : "home";
+    for (const screen of screens) {
+      const selected = screen.id === "screen-" + page;
+      screen.classList.toggle("active", selected);
+      const link = document.getElementById(screen.id.replace("screen-", "nav-"));
+      if (selected) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     }
+    if (hash === "platforms") document.getElementById("platforms").scrollIntoView();
+    else window.scrollTo(0, 0);
+    return;
   }
+
+  const topic = ["stream", "ldsh"].includes(hash) ? hash : "p2p";
+  for (const link of document.querySelectorAll(".topics a")) {
+    const selected = link.hash === "#" + topic;
+    document.getElementById("pane-" + link.hash.slice(1)).hidden = !selected;
+    if (selected) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
+  }
+  if (hash) document.querySelector(".topics").scrollIntoView({block:"nearest"});
 }
 
-window.addEventListener("scroll", handleHeaderScroll);
-window.addEventListener("hashchange", handleRouting);
 window.addEventListener("DOMContentLoaded", () => {
+  const menu = document.querySelector(".menu");
+  const nav = document.getElementById("navigation");
+  function toggleMenu(open) {
+    nav.classList.toggle("open", open);
+    menu.setAttribute("aria-expanded", String(open));
+  }
+  menu.onclick = () => toggleMenu(!nav.classList.contains("open"));
+  document.addEventListener("click", event => {
+    if (!menu.contains(event.target)) toggleMenu(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && nav.classList.contains("open")) {
+      toggleMenu(false);
+      menu.focus();
+    }
+  });
+  const copy = document.getElementById("copy");
+  if (copy) {
+    const label = copy.querySelector("span");
+    const command = document.querySelector(".brew code");
+    let resetLabel;
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(command.textContent);
+        label.textContent = "Copied";
+      } catch {
+        window.getSelection().selectAllChildren(command);
+        label.textContent = "Select and copy";
+      }
+      clearTimeout(resetLabel);
+      resetLabel = setTimeout(() => { label.textContent = "Copy"; }, 2500);
+    };
+  }
+  window.addEventListener("hashchange", routePage);
+  routePage();
   detectOS();
   refreshRelease();
-  handleRouting();
-  handleHeaderScroll();
 });

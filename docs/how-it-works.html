@@ -1,243 +1,68 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LinkUp — How It Works</title>
-  <link rel="icon" type="image/png" href="logo.png">
-  <link rel="stylesheet" href="index.css">
-  <style>
-    .docs-tab-nav {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 32px;
-      border-bottom: 1px solid var(--border-light);
-      padding-bottom: 8px;
-    }
-
-    .docs-tab-btn {
-      padding: 8px 16px;
-      background: none;
-      border: 1px solid transparent;
-      border-radius: var(--radius-btn);
-      cursor: pointer;
-      font-family: var(--font-display);
-      font-size: 15px;
-      color: var(--text-muted);
-      transition: all 0.2s ease;
-    }
-
-    .docs-tab-btn:hover {
-      color: var(--charcoal);
-      background: rgba(28, 28, 28, 0.03);
-    }
-
-    .docs-tab-btn.active {
-      color: var(--charcoal);
-      border-color: var(--border-light);
-      background: var(--off-white);
-      font-weight: 500;
-      box-shadow: var(--shadow-inset);
-    }
-
-    .docs-tab-pane {
-      display: none;
-      animation: fadeIn 0.4s ease-out;
-    }
-
-    .docs-tab-pane.active {
-      display: block;
-    }
-
-    .architecture-diagram {
-      width: 100%;
-      background: var(--off-white);
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius-card);
-      padding: 32px;
-      margin-top: 32px;
-      display: flex;
-      justify-content: center;
-      box-shadow: var(--shadow-focus);
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to connect — LinkUp</title>
+  <meta name="description" content="Learn how to pair over the internet or a local network, approve access and adjust your stream.">
+  <link rel="icon" href="logo.png">
+  <link rel="preload" href="dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="index.css?v=11">
+  <script src="main.js?v=11" defer></script>
 </head>
-
 <body>
-  <div class="landing-container">
-    <!-- Header Navigation -->
-    <header class="landing-header">
-      <a href="index.html" class="logo" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--charcoal);">
-        <img src="logo.png" alt="LinkUp" class="logo-icon" style="width: 24px; height: 24px; border-radius: 4px;">
-        <span style="font-weight: 600; font-size: 18px; letter-spacing: -0.5px; text-transform: none;">linkup</span>
-      </a>
-      <nav class="header-nav">
-        <a href="index.html#home" class="nav-link">Download</a>
-        <a href="#" class="nav-link active">How It Works</a>
-        <a href="index.html#releases" class="nav-link">Release Notes</a>
-        <a href="https://github.com/Hootsworth/LinkUp" target="_blank" class="github-link btn-ghost btn-sm">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-            <path
-              d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
-          </svg>
-          GitHub
-        </a>
-      </nav>
-    </header>
-
-    <!-- Main Content -->
-    <main class="landing-main">
-      <div style="max-width: 800px; margin: 0 auto; padding: 48px 24px;">
-      <h1 style="font-size: 36px; font-weight: 500; color: var(--charcoal); letter-spacing: -1px; margin-bottom: 8px;">Architecture & Protocols</h1>
-      <p style="font-size: 18px; color: var(--text-muted); margin-bottom: 40px; line-height: 1.6;">
-        LinkUp is built on decentralized, peer-to-peer WebRTC data channels. Explore the core systems powering direct local handshakes, NAT traversal, and high-performance frame streaming.
-      </p>
-
-      <!-- Tabs Navigation -->
-      <div class="docs-tab-nav">
-        <button class="docs-tab-btn active" onclick="switchTab('ldsh')">Local Direct (LDSH)</button>
-        <button class="docs-tab-btn" onclick="switchTab('p2p')">Remote P2P Traversal</button>
-        <button class="docs-tab-btn" onclick="switchTab('stream')">Streaming Engine</button>
-      </div>
-
-      <!-- Tab 1: LDSH -->
-      <div id="pane-ldsh" class="docs-tab-pane active">
-        <h2 style="font-size: 22px; font-weight: 500; color: var(--charcoal); margin-bottom: 16px;">LinkUp Direct-Sync Handshake (LDSH)</h2>
-        <div style="font-size: 15px; line-height: 1.7; color: var(--text-body); display: flex; flex-direction: column; gap: 16px;">
-          <p>
-            On a trusted local network, hosts listen on TCP port 8081 for pairing requests. Discovery uses UDP broadcast on the same port. The discovery response does not include the code or phrase.
-          </p>
-          <p>
-            Choose a nearby host or enter its private IPv4 address. The viewer sends a code or phrase and the WebRTC offer over local HTTP. Pairing metadata is visible on the network, so never expose this port to the internet.
-          </p>
-          <p>
-            Compare the verification characters before accepting. After approval the host sends an answer and the devices negotiate encrypted WebRTC media and data channels.
-          </p>
-        </div>
-
-        <div class="architecture-diagram">
-          <svg width="500" height="160" viewBox="0 0 500 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Client node -->
-            <rect x="20" y="40" width="100" height="80" rx="8" fill="#fcfbf8" stroke="#1c1c1c" stroke-width="1.5"/>
-            <text x="70" y="85" font-family="system-ui" font-size="13" fill="#1c1c1c" text-anchor="middle" font-weight="500">Client</text>
-            
-            <!-- Host node -->
-            <rect x="380" y="40" width="100" height="80" rx="8" fill="#fcfbf8" stroke="#1c1c1c" stroke-width="1.5"/>
-            <text x="430" y="80" font-family="system-ui" font-size="13" fill="#1c1c1c" text-anchor="middle" font-weight="500">Host</text>
-            <text x="430" y="98" font-family="Courier New" font-size="10" fill="#5f5f5d" text-anchor="middle">:8081</text>
-            
-            <!-- HTTP Arrow -->
-            <path d="M130 65H370" stroke="#1c1c1c" stroke-width="1.5" stroke-dasharray="4 4"/>
-            <path d="M370 65L360 60V70L370 65Z" fill="#1c1c1c"/>
-            <text x="250" y="55" font-family="system-ui" font-size="11" fill="#5f5f5d" text-anchor="middle">1. POST /pair (Offer SDP)</text>
-
-            <!-- HTTP Response Arrow -->
-            <path d="M370 95H130" stroke="#1c1c1c" stroke-width="1.5"/>
-            <path d="M130 95L140 90V100L130 95Z" fill="#1c1c1c"/>
-            <text x="250" y="112" font-family="system-ui" font-size="11" fill="#5f5f5d" text-anchor="middle">2. Response 200 (Answer SDP)</text>
-          </svg>
-        </div>
-      </div>
-
-      <!-- Tab 2: P2P -->
-      <div id="pane-p2p" class="docs-tab-pane">
-        <h2 style="font-size: 22px; font-weight: 500; color: var(--charcoal); margin-bottom: 16px;">NAT Traversal & Signaling</h2>
-        <div style="font-size: 15px; line-height: 1.7; color: var(--text-body); display: flex; flex-direction: column; gap: 16px;">
-          <p>
-            LinkUp 1.1 includes a hosted pairing service. Enter the code with the address field blank. Both devices exchange connection details over secure WebSockets. To keep pairing local, enable Local pairing only in Settings before hosting.
-          </p>
-          <p>
-            During the handshake, both peers consult STUN (Session Traversal Utilities for NAT) servers to discover their public-facing IP addresses and port bindings.
-          </p>
-          <p>
-            If direct routes fail, configure a TURN server in Settings. The relay forwards encrypted WebRTC traffic. Without a reachable relay, some networks cannot connect.
-          </p>
-        </div>
-
-        <div class="architecture-diagram">
-          <svg width="500" height="180" viewBox="0 0 500 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Nodes -->
-            <rect x="20" y="110" width="100" height="60" rx="8" fill="#fcfbf8" stroke="#1c1c1c" stroke-width="1.5"/>
-            <text x="70" y="145" font-family="system-ui" font-size="13" fill="#1c1c1c" text-anchor="middle" font-weight="500">Client</text>
-
-            <rect x="380" y="110" width="100" height="60" rx="8" fill="#fcfbf8" stroke="#1c1c1c" stroke-width="1.5"/>
-            <text x="430" y="145" font-family="system-ui" font-size="13" fill="#1c1c1c" text-anchor="middle" font-weight="500">Host</text>
-
-            <rect x="200" y="10" width="100" height="60" rx="8" fill="#fcfbf8" stroke="#5f5f5d" stroke-dasharray="2 2" stroke-width="1.5"/>
-            <text x="250" y="45" font-family="system-ui" font-size="12" fill="#1c1c1c" text-anchor="middle" font-weight="500">STUN/TURN</text>
-
-            <!-- Lines -->
-            <path d="M110 110L200 65" stroke="#5f5f5d" stroke-width="1.2" stroke-dasharray="3 3"/>
-            <path d="M390 110L300 65" stroke="#5f5f5d" stroke-width="1.2" stroke-dasharray="3 3"/>
-            
-            <path d="M120 140H380" stroke="#2e7d32" stroke-width="2"/>
-            <path d="M380 140L370 135V145L380 140Z" fill="#2e7d32"/>
-            <path d="M120 140L130 135V145L120 140Z" fill="#2e7d32"/>
-            <text x="250" y="132" font-family="system-ui" font-size="11" fill="#2e7d32" text-anchor="middle" font-weight="500">Direct P2P WebRTC Tunnel</text>
-          </svg>
-        </div>
-      </div>
-
-      <!-- Tab 3: Stream -->
-      <div id="pane-stream" class="docs-tab-pane">
-        <h2 style="font-size: 22px; font-weight: 500; color: var(--charcoal); margin-bottom: 16px;">The Adaptive Streaming Pipeline</h2>
-        <div style="font-size: 15px; line-height: 1.7; color: var(--text-body); display: flex; flex-direction: column; gap: 16px;">
-          <p>
-            The host chooses the primary screen using the system picker. A second screen can be shared for viewing in supported environments.
-          </p>
-          <p>
-            The app streams WebRTC video. On Windows, a native capture fallback can supply frames if the WebView lacks a picker.
-          </p>
-          <p>
-            The host adapts quality to latency, available bandwidth, dropped frames, jitter, packet loss and encoder load. The viewer can change profiles in the toolbar.
-          </p>
-        </div>
-
-        <div class="architecture-diagram">
-          <svg width="500" height="160" viewBox="0 0 500 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Capture -->
-            <rect x="10" y="50" width="80" height="60" rx="4" fill="#fcfbf8" stroke="#1c1c1c" stroke-width="1.5"/>
-            <text x="50" y="85" font-family="system-ui" font-size="11" fill="#1c1c1c" text-anchor="middle">Capture</text>
-
-            <path d="M90 80H130" stroke="#1c1c1c" stroke-width="1.5"/>
-            <path d="M130 80L122 75V85L130 80Z" fill="#1c1c1c"/>
-
-            <!-- Compression -->
-            <rect x="130" y="50" width="90" height="60" rx="4" fill="#fcfbf8" stroke="#1c1c1c" stroke-width="1.5"/>
-            <text x="175" y="85" font-family="system-ui" font-size="11" fill="#1c1c1c" text-anchor="middle">Encoder</text>
-
-            <path d="M220 80H260" stroke="#2e7d32" stroke-width="1.5"/>
-            <path d="M260 80L252 75V85L260 80Z" fill="#2e7d32"/>
-
-            <!-- WebRTC channel -->
-            <rect x="260" y="50" width="100" height="60" rx="4" fill="#fcfbf8" stroke="#2e7d32" stroke-width="1.5"/>
-            <text x="310" y="85" font-family="system-ui" font-size="11" fill="#2e7d32" text-anchor="middle">WebRTC Channel</text>
-
-            <path d="M360 80H400" stroke="#1c1c1c" stroke-width="1.5"/>
-            <path d="M400 80L392 75V85L400 80Z" fill="#1c1c1c"/>
-
-            <!-- Render -->
-            <rect x="400" y="50" width="90" height="60" rx="4" fill="#fcfbf8" stroke="#1c1c1c" stroke-width="1.5"/>
-            <text x="445" y="85" font-family="system-ui" font-size="11" fill="#1c1c1c" text-anchor="middle">Viewer</text>
-          </svg>
-        </div>
-      </div>
-    </main>
-
-    <!-- Footer -->
-    <footer class="landing-footer">
-      <div class="footer-logo">linkup</div>
-      <p class="footer-copy">© 2026 LinkUp. Open source under Apache 2.0 license.</p>
-    </footer>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="index.html#home"><img src="brand.webp" width="36" height="36" alt="">LinkUp</a>
+    <nav id="navigation" aria-label="Main">
+      <a id="nav-home" href="index.html#home">Overview</a>
+      <a id="nav-features" href="index.html#features">Features</a>
+      <a href="how-it-works.html" aria-current="page">How it works</a>
+      <a id="nav-releases" href="index.html#releases">Release notes</a>
+    </nav>
+    <a class="github" href="https://github.com/Hootsworth/LinkUp"><svg class="icon" aria-hidden="true"><use href="icons.svg#github"/></svg> GitHub <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></a>
+    <button class="menu" aria-label="Toggle navigation" aria-controls="navigation" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#menu"/></svg></button>
   </div>
-
-  <script src="main.js?v=1"></script>
+</header>
+<main>
+  <section class="wrap page guide">
+    <div class="page-heading"><h1>How it works</h1><p>Install LinkUp on both computers, then follow these steps to start a session.</p></div>
+    <div class="steps">
+      <section><div class="example"><svg class="icon" aria-hidden="true"><use href="icons.svg#monitor"/></svg> 482 916</div><h3>Share a code</h3><p>On the computer you want to share, select <b>Start hosting</b>. Send the six digits or three words privately. The code expires after 10 minutes.</p></section>
+      <section><div class="example"><svg class="icon" aria-hidden="true"><use href="icons.svg#laptop"/></svg><span>482 916</span><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"/></svg></div><h3>Connect the viewer</h3><p>On the other computer, choose <b>Connect</b> and enter the code. Leave the address blank for internet pairing.</p></section>
+      <section><div class="example"><svg class="icon" aria-hidden="true"><use href="icons.svg#shield-check"/></svg> 3A:5F:8C:27</div><h3>Verify and approve</h3><p>Compare the characters shown on both devices. If they match, choose permissions, approve the viewer and select a screen.</p></section>
+    </div>
+    <div class="narrow">
+      <h2>Behind the connection</h2>
+      <nav class="topics" aria-label="Connection topics"><a href="#p2p">Internet</a><a href="#ldsh">Local network</a><a href="#stream">Streaming</a></nav>
+      <section id="pane-p2p">
+        <h3>Pair across networks</h3>
+        <p>Both devices contact LinkUp’s Cloudflare Worker over a secure WebSocket. It handles pairing codes and connection details. The Worker briefly tracks attempts by IP address to limit guessing.</p>
+        <p>STUN helps each device find its public network address. WebRTC then looks for a direct path for encrypted video, files and input. The pairing service stays out of this traffic.</p>
+        <h3>When a connection fails</h3>
+        <p>Check that both apps are current and the host is ready. Clear any old custom server address in Settings to use the built-in service. Free service limits can temporarily interrupt pairing.</p>
+        <p>If a firewall blocks direct WebRTC, try another network or configure your own TURN relay on both devices. Relay hosting is separate from LinkUp.</p>
+      </section>
+      <section id="pane-ldsh">
+        <h3>Pair on a trusted local network</h3>
+        <p>Enable <b>Local pairing only</b> in Settings before hosting. On the viewer, select a nearby host or enter its private IPv4 address. Enter the code as usual.</p>
+        <p>Discovery uses UDP port 8081. Local pairing exchanges the code and connection details over HTTP on TCP port 8081. Keep this port private because other devices on the network may see this information.</p>
+      </section>
+      <section id="pane-stream">
+        <h3>Adjust the live stream</h3>
+        <p>Choose Data saver for limited bandwidth, Balanced for everyday tasks, Smooth for motion or Sharp for small text. LinkUp adapts image quality to the network and encoder load.</p>
+        <p>Open Stats to check latency, resolution, frame rate and route. LAN indicates a local connection, Direct indicates a peer connection and Relay indicates TURN. LinkUp tries to recover lost connections for up to 30 seconds.</p>
+        <p>For remote control, share the entire primary display and grant the requested accessibility permissions. The optional second screen is view-only. Linux input requires X11.</p>
+      </section>
+      <a class="primary" href="index.html#platforms"><svg class="icon" aria-hidden="true"><use href="icons.svg#download"/></svg> Download LinkUp</a>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <a class="brand" href="index.html#home"><img src="brand.webp" width="36" height="36" alt="">LinkUp</a>
+  <span>© 2026 LinkUp</span>
+  <a href="https://github.com/Hootsworth/LinkUp/blob/main/LICENSE">Apache 2.0</a>
+  <a href="https://github.com/Hootsworth/LinkUp/issues">Report an issue <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></a>
+</footer>
 </body>
-
 </html>
