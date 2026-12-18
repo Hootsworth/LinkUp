@@ -1,0 +1,24 @@
+name: Internet pairing smoke test
+on:
+  push:
+    branches: [codex/test-pairing-v11]
+permissions:
+  contents: read
+jobs:
+  session:
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [host, viewer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm ci --prefix signaling-server
+      - run: npm install --no-save --ignore-scripts playwright-core@1.55.0
+      - run: node tests/session.cjs
+        env:
+          TEST_PUBLIC: '1'
+          TEST_REMOTE_ROLE: ${{ matrix.role }}

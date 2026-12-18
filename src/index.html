@@ -13,7 +13,7 @@
     <header class="app-header">
       <div class="logo" style="display: flex; align-items: center; gap: 8px;">
         <img src="logo.png" alt="LinkUp" class="logo-mark">
-        <span>linkup</span><small>v1.0</small>
+        <span>linkup</span><small>v1.1</small>
       </div>
       
       <div class="header-actions">
@@ -91,7 +91,7 @@
               </div>
               <div class="welcome-eyebrow">Peer-to-Peer</div>
               <h2>WebRTC & TURN Fallback</h2>
-              <p>Connections use public STUN servers to bypass NAT routers. We've added TURN server fallback configurations so screen sharing works even behind symmetric NATs.</p>
+              <p>Enter a code to connect across networks. LinkUp exchanges connection details through its pairing service, then streams directly between devices. Some networks block direct connections.</p>
             </div>
           </div>
 
@@ -182,7 +182,7 @@
         <div class="glass-panel">
           <div class="welcome-eyebrow" style="text-align: center;">Viewer session</div>
           <h2>Connect to a device</h2>
-          <p class="panel-desc">Enter the code or three words shown on the host.</p>
+          <p class="panel-desc">Enter the host’s code or three words. For internet pairing, leave the address blank.</p>
 
           <div class="form-group" style="display: flex; flex-direction: column; align-items: center; margin-bottom: 24px;">
             <label style="margin-bottom: 12px;">Connection Code</label>
@@ -287,7 +287,7 @@
         <div class="glass-panel" style="max-width: 580px;">
           <div class="welcome-eyebrow" style="text-align: center;">Configuration</div>
           <h2>Settings</h2>
-          <p class="panel-desc">Leave these fields empty for local pairing.</p>
+          <p class="panel-desc">LinkUp pairs over the internet by default. Select a nearby host to pair locally.</p>
 
           <div class="settings-panel-grid">
             <div class="form-group"><label for="pair-style">Host pairing</label>
@@ -297,8 +297,9 @@
               <select id="relay-style"><option value="direct">Direct (STUN)</option><option value="custom">Custom TURN</option></select>
             </div>
             <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
-              <label for="input-sig-url">Signaling Server URL</label>
-              <input type="text" id="input-sig-url" placeholder="wss://… (blank for LAN only)">
+              <label for="input-sig-url">Custom pairing server (optional)</label>
+              <input type="text" id="input-sig-url" placeholder="Default LinkUp service">
+              <label class="checkbox-label"><input type="checkbox" id="lan-only"> Local pairing only</label>
             </div>
             <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
               <label for="input-turn-url">TURN Server URL</label>

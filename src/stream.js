@@ -45,9 +45,13 @@ const LinkStream = (() => {
 
   function measure(stats, previous = new Map()) {
     const pair = selectedPair(stats);
-    const relay = pair && [pair.localCandidateId, pair.remoteCandidateId].some(id => stats.get(id)?.candidateType === "relay");
+    const candidates = pair ? [pair.localCandidateId, pair.remoteCandidateId].map(id => stats.get(id)) : [];
+    let path = pair ? "Direct" : "Connecting";
+    if (candidates.some(c => c?.candidateType === "relay")) path = "Relay";
+    else if (pair && candidates.every(c => c?.candidateType === "host" &&
+      /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|127\.|f[cd][0-9a-f]{2}:|fe80:|::1$|.+\.local$)/i.test(c.address || c.ip))) path = "LAN";
     const result = {
-      path: !pair ? "Connecting" : relay ? "TURN" : "Direct",
+      path,
       rtt: Math.round((pair?.currentRoundTripTime || 0) * 1000),
       available: pair?.availableOutgoingBitrate || 0,
       jitter: 0, bitrate: 0, loss: 0, dropped: 0, encode: 0, cpu: false, videos: []

@@ -29,7 +29,7 @@ async function test() {
             return null;
           }}
         };
-        localStorage.setItem("linkup_sig_url",url);
+        if (url !== null) localStorage.setItem("linkup_sig_url",url);
         navigator.mediaDevices.getDisplayMedia = async () => {
           const canvas = document.createElement("canvas");
           canvas.width = 640;
@@ -37,15 +37,49 @@ async function test() {
           setInterval(() => canvas.getContext("2d").fillRect(0,0,640,360),100);
           return canvas.captureStream(10);
         };
-      },process.env.TEST_SIGNAL_URL || "ws://127.0.0.1:" + server.address().port);
+      },process.env.TEST_PUBLIC ? null : process.env.TEST_SIGNAL_URL || "ws://127.0.0.1:" + server.address().port);
       await page.goto("file://" + path.resolve("src/index.html"));
-      await page.evaluate(() => { getIceConfiguration = () => ({iceServers:[]}); });
+      if (!process.env.TEST_PUBLIC) await page.evaluate(() => { getIceConfiguration = () => ({iceServers:[]}); });
       return page;
     };
+    if (process.env.TEST_REMOTE_ROLE) {
+      const page = await open();
+      const code = String(100000 + Number(process.env.GITHUB_RUN_ID) % 900000);
+      page.setDefaultTimeout(80000);
+      if (process.env.TEST_REMOTE_ROLE === "host") {
+        await page.evaluate(code => { LinkProtocol.code = () => code; }, code);
+        await page.click("#btn-mode-host");
+        await page.waitForFunction(() => hostStatusText.textContent.includes("internet"));
+        console.log("Host registered");
+        await page.waitForSelector("#security-dialog.open");
+        await page.click("#btn-security-accept");
+        console.log("Synthetic offer approved");
+        await page.waitForFunction(() => connectedOnce);
+        console.log("Host connected");
+        await page.waitForFunction(() => activeRole === null);
+      } else {
+        await page.click("#btn-mode-client");
+        await page.fill("#input-host-code",code);
+        for (let i = 0; i < 6; i++) {
+          await page.waitForTimeout(5000);
+          await page.click("#btn-client-connect");
+          await page.waitForFunction(() => connectedOnce || clientError.style.display === "block");
+          if (await page.evaluate(() => connectedOnce)) break;
+          const error = await page.evaluate(() => clientError.textContent);
+          if (!error.includes("Device unavailable")) throw Error(error);
+        }
+        await page.waitForFunction(() => inputChannel?.readyState === "open" && remoteScreenVideo.videoWidth);
+        await page.click("#toggle-stats");
+        await page.waitForFunction(() => hudRes.textContent === "640×360");
+        console.log("Connected, synthetic video and input channel active",await page.evaluate(() => hudType.textContent));
+        await page.evaluate(() => resetSession());
+      }
+      return;
+    }
     const host = await open(), viewer = await open();
     if (lan) {
       await host.selectOption("#pair-style", "phrase", {force:true});
-      await host.evaluate(() => { inputSigUrl.value = ""; });
+      await host.evaluate(() => { lanOnly.checked = true; });
       await viewer.exposeFunction("lanExchange", offer => host.evaluate(offer =>
         new Promise(resolve => handleOffer(offer.clientId, offer, "LAN 127.0.0.1", resolve)), offer));
 
