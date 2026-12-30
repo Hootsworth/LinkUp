@@ -10,7 +10,7 @@
 <body>
   <div class="app-container">
     <header class="app-header">
-      <div class="logo"><img src="logo.png" alt="">LinkUp <small>v1.1.1</small></div>
+      <div class="logo"><img src="logo.png" alt="">LinkUp <small>v1.2.0</small></div>
       <div class="header-actions">
         <span id="service-mode"></span>
         <button class="btn secondary compact" id="btn-toggle-settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg>Settings</button>
@@ -194,7 +194,7 @@
                 <select id="pair-style"><option value="digits">Six digits</option><option value="phrase">Three words</option></select>
               </div>
               <div><label for="relay-style">Network profile</label>
-                <select id="relay-style"><option value="direct">Direct (STUN)</option><option value="custom">Custom TURN</option></select>
+                <select id="relay-style"><option value="auto">Automatic</option><option value="direct-only">Direct only</option><option value="custom">Custom TURN</option></select>
               </div>
             </div>
             <label class="switch">Local pairing only<input type="checkbox" id="lan-only"></label>

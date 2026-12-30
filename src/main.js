@@ -155,7 +155,8 @@ lanOnly.onchange = showPairingMode;
 function loadSettings() {
   autoInstall.checked = localStorage.getItem("auto-install") === "yes";
   pairStyle.value = localStorage.getItem("pair-style") === "phrase" ? "phrase" : "digits";
-  relayStyle.value = localStorage.getItem("linkup_turn_profile") === "custom" ? "custom" : "direct";
+  const network = localStorage.getItem("linkup_turn_profile");
+  relayStyle.value = ["custom", "direct-only"].includes(network) ? network : "auto";
   lanOnly.checked = localStorage.getItem("linkup_lan_only") === "yes";
   const sigUrl = localStorage.getItem("linkup_sig_url") || "";
   const turnUrl = localStorage.getItem("linkup_turn_url") || "";
@@ -369,13 +370,42 @@ async function description(pc, value) {
       pc.removeEventListener("icegatheringstatechange", check);
       resolve();
     };
-    const timer = setTimeout(finish, 3500);
+    const relay = pc.getConfiguration().iceServers.some(s => s.username);
+    const timer = setTimeout(finish, relay ? 6500 : 3500);
     const check = () => { if (pc.iceGatheringState === "complete") finish(); };
     pc.addEventListener("icegatheringstatechange", check);
     check();
   });
   if (pc !== peerConnection) throw Error("Session closed");
   return pc.localDescription.toJSON();
+}
+
+// Ask only a capable signaling server. Never put credentials in peer messages.
+async function prepareRoute(pc, ws, target) {
+  if (!ws?.supportsRelay || ws.readyState !== 1 || lanOnly.checked || relayStyle.value !== "auto") return;
+  const servers = await new Promise(resolve => {
+    const finish = servers => {
+      clearTimeout(timer);
+      ws.relayReply = null;
+      ws.removeEventListener("close", closed);
+      resolve(servers);
+    };
+    const closed = () => finish([]);
+    const timer = setTimeout(closed, 3200);
+    ws.addEventListener("close", closed);
+    ws.relayReply = finish;
+    ws.send(JSON.stringify({ type: "relay", target }));
+  });
+  if (pc !== peerConnection || ws !== sigWs) throw Error("Session closed");
+  const extra = LinkProtocol.relayServers(servers);
+  if (!extra.length) return;
+  try {
+    const config = getIceConfiguration();
+    config.iceServers.push(...extra);
+    pc.setConfiguration(config);
+  } catch {
+    console.warn("Relay unavailable on this device. Continuing with existing routes.");
+  }
 }
 
 function register(url, id, receive, disconnected) {
@@ -386,7 +416,12 @@ function register(url, id, receive, disconnected) {
   ws.onmessage = e => {
     if (ws !== sigWs) return;
     clearTimeout(timeout);
-    try { receive(JSON.parse(e.data), ws); }
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === "registered") ws.supportsRelay = msg.relay === true;
+      if (msg.type === "relay") return ws.relayReply?.(msg.iceServers);
+      receive(msg, ws);
+    }
     catch { ws.close(); }
   };
   ws.onclose = () => {
@@ -414,7 +449,7 @@ function hostOnline() {
       if (msg.type === "signal") {
         handleOffer(msg.sender, msg.data, "internet", data => {
           if (ws.readyState === 1) ws.send(JSON.stringify({ type: "signal", target: msg.sender, data }));
-        });
+        }, ws);
       }
     }, () => {
       if (!viewer) hostStatusText.textContent = "Internet pairing offline · retrying…";
@@ -476,7 +511,7 @@ listen("lan-offer", ({ payload: { id, offer, ip } }) => {
   handleOffer(offer.clientId, offer, "LAN " + ip, reply);
 }).catch(console.error);
 
-async function handleOffer(sender, data, route, reply) {
+async function handleOffer(sender, data, route, reply, ws) {
   const decline = () => reply({ rejected: true });
   if (activeRole !== "host" || pending || !/^client_[a-f0-9]{32}$/.test(sender) ||
       data?.sdp?.type !== "offer") return decline();
@@ -488,6 +523,7 @@ async function handleOffer(sender, data, route, reply) {
     pending = sender;
     const pc = peerConnection;
     try {
+      await prepareRoute(pc, ws, sender);
       await pc.setRemoteDescription(data.sdp);
       reply({ sdp: await description(pc, await pc.createAnswer()) });
     } catch { decline(); }
@@ -523,6 +559,7 @@ async function handleOffer(sender, data, route, reply) {
     try {
       setupHostPeerConnection();
       const pc = peerConnection;
+      await prepareRoute(pc, ws, sender);
       await pc.setRemoteDescription(data.sdp);
       if (pc !== peerConnection) return;
       await startHostScreenShare();
@@ -564,7 +601,7 @@ function watchPeer(pc) {
     } else if (state === "disconnected" || state === "failed") {
       if (connectedOnce) triggerReconnectionFlow();
       else if (state === "failed") {
-        if (activeRole === "client") failClient("Direct connection blocked. Try another network or a custom TURN relay.");
+        if (activeRole === "client") failClient("Could not reach the host. Check both connections and try again.");
         else resetSession();
       }
     } else if (state === "closed") resetSession();
@@ -813,7 +850,7 @@ btnClientConnect.addEventListener("click", async () => {
   clientError.style.display = "none";
   btnClientConnect.disabled = true;
   btnClientConnect.textContent = "Connecting…";
-  deadline = setTimeout(() => failClient("Pairing timed out. Check the code and network."), 55000);
+  deadline = setTimeout(() => failClient("Pairing timed out. Check the code and network."), 75000);
   try {
     setupClientPeerConnection();
     await negotiate(false);
@@ -822,12 +859,18 @@ btnClientConnect.addEventListener("click", async () => {
   }
 });
 
-function exchange(offer) {
-  if (localRoute) return invoke("pair_lan", { ip: localRoute, offer }).catch(err => { throw Error(String(err)); });
+function exchange(makeOffer, restart) {
+  if (localRoute) return makeOffer().then(offer => invoke("pair_lan", { ip: localRoute, offer }))
+    .catch(err => { throw Error(String(err)); });
   return new Promise((resolve, reject) => {
+    let registered = false;
     const ws = register(signalUrl, savedClientId, msg => {
-      if (msg.type === "registered") {
-        ws.send(JSON.stringify({ type: "signal", target: savedHostCode, data: offer }));
+      if (msg.type === "registered" && !registered) {
+        registered = true;
+        makeOffer(ws).then(data => {
+          if (ws === sigWs && ws.readyState === 1)
+            ws.send(JSON.stringify({ type: "signal", target: savedHostCode, data }));
+        }).catch(error => { reject(error); ws.close(); });
       } else if (msg.type === "signal" && msg.sender === savedHostCode) {
         resolve(msg.data);
         ws.close();
@@ -836,8 +879,8 @@ function exchange(offer) {
         ws.close();
       }
     }, () => reject(Error("Pairing service unavailable. Retry or select a nearby host.")));
-    if (offer.restart) {
-      const timer = setTimeout(() => ws.close(), 6000);
+    if (restart) {
+      const timer = setTimeout(() => ws.close(), 22000);
       ws.addEventListener("close", () => clearTimeout(timer));
     }
   });
@@ -845,11 +888,14 @@ function exchange(offer) {
 
 async function negotiate(restart) {
   const pc = peerConnection;
-  if (!restart) await preferVideoCodec(pc);
-  const offer = await pc.createOffer({ iceRestart: restart });
-  const sdp = await description(pc, offer);
-  verification.textContent = "Compare with host · " + verifyText(LinkProtocol.fingerprint(sdp));
-  const data = await exchange({ code: savedHostCode, clientId: savedClientId, sdp, restart });
+  const data = await exchange(async ws => {
+    await prepareRoute(pc, ws, savedHostCode);
+    if (!restart) await preferVideoCodec(pc);
+    const offer = await pc.createOffer({ iceRestart: restart });
+    const sdp = await description(pc, offer);
+    verification.textContent = "Compare with host · " + verifyText(LinkProtocol.fingerprint(sdp));
+    return { code: savedHostCode, clientId: savedClientId, sdp, restart };
+  }, restart);
   if (pc !== peerConnection) return;
   if (data.rejected) throw Error("Pairing declined or code invalid.");
   if (data.sdp?.type !== "answer") throw Error("Invalid host reply.");

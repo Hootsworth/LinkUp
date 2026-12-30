@@ -39,9 +39,12 @@
         <h3>Pair across networks</h3>
         <p>Both devices contact LinkUp’s Cloudflare Worker over a secure WebSocket. It handles pairing codes and connection details. The Worker briefly tracks attempts by IP address to limit guessing.</p>
         <p>STUN helps each device find its public network address. WebRTC then looks for a direct path for encrypted video, files and input. The pairing service stays out of this traffic.</p>
+        <h3>Automatic relay fallback</h3>
+        <p>With LinkUp 1.2 or later on both computers, leave <b>Network profile</b> on <b>Automatic</b>. If the direct route is blocked, WebRTC can use ExpressTURN over UDP or TCP, or Turnix over TLS on port 443. You only need the pairing code.</p>
+        <p>WebRTC encrypts the session between devices. Relay providers can see network addresses and traffic volume. The pairing service sends your public IP address to Turnix to select a nearby region. Choose <b>Direct only</b> to skip relay requests on this device, or <b>Local pairing only</b> on both computers for a trusted LAN.</p>
         <h3>When a connection fails</h3>
         <p>Check that both apps are current and the host is ready. Clear any old custom server address in Settings to use the built-in service. Free service limits can temporarily interrupt pairing.</p>
-        <p>If a firewall blocks direct WebRTC, try another network or configure your own TURN relay on both devices. Relay hosting is separate from LinkUp.</p>
+        <p>Check that both devices use Automatic. If a network blocks all available routes or free relay capacity runs out, try another network or use a trusted custom TURN service.</p>
       </section>
       <section id="pane-ldsh">
         <h3>Pair on a trusted local network</h3>

@@ -5,14 +5,25 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 
 async function test() {
-  const server = await start(0);
+  const localRelay = !!process.env.TEST_TURN_URL;
+  const provider = process.env.TEST_PROVIDER;
+  if (provider && !["express", "turnix"].includes(provider)) throw Error("Expected express or turnix");
+  const forced = localRelay || !!process.env.TEST_FORCE_RELAY || !!provider;
+  if (localRelay && (process.env.TEST_PUBLIC || process.env.TEST_SIGNAL_URL || process.env.TEST_LAN))
+    throw Error("Use TEST_FORCE_RELAY for a hosted Worker, or TEST_TURN_URL for local signaling.");
+  let issued = 0;
+  const server = await start(0, "127.0.0.1", localRelay ? () => {
+    issued++;
+    return [{ urls: process.env.TEST_TURN_URL, username: process.env.TEST_TURN_USER,
+      credential: process.env.TEST_TURN_PASSWORD }];
+  } : null);
   const browser = await chromium.launch({ channel: "chrome", headless: true, args:["--disable-features=WebRtcHideLocalIpsWithMdns"] });
   try {
     const lan = !!process.env.TEST_LAN;
     const viewport = process.env.TEST_COMPACT ? {width:540,height:520} : {width:900,height:700};
     const open = async () => {
       const page = await browser.newPage({viewport});
-      page.setDefaultTimeout(12000);
+      page.setDefaultTimeout(forced || process.env.TEST_PUBLIC ? 30000 : 12000);
       page.on("pageerror", error => console.error(error.message));
       page.on("dialog", async dialog => { console.error(dialog.message()); await dialog.dismiss(); });
       await page.route("https://**/*", route => route.abort());
@@ -40,7 +51,32 @@ async function test() {
         };
       },process.env.TEST_PUBLIC ? null : process.env.TEST_SIGNAL_URL || "ws://127.0.0.1:" + server.address().port);
       await page.goto("file://" + path.resolve("src/index.html"));
-      if (!process.env.TEST_PUBLIC) await page.evaluate(() => { getIceConfiguration = () => ({iceServers:[]}); });
+      if (forced || !process.env.TEST_PUBLIC) await page.evaluate(forced => {
+        getIceConfiguration = () => ({iceServers:[], iceTransportPolicy:forced ? "relay" : "all"});
+      }, forced);
+      if (provider) {
+        page.on("console", msg => {
+          if (msg.text().startsWith("Relay test:")) console.log(msg.text());
+        });
+        await page.evaluate(provider => {
+          const parse = LinkProtocol.relayServers;
+          const domain = provider === "express" ? ".expressturn.com:" : ".turnix.io:";
+          LinkProtocol.relayServers = raw => {
+            const servers = parse(raw).map(s => ({...s, urls:s.urls.filter(u => u.includes(domain))}))
+              .filter(s => s.urls.length);
+            console.log("Relay test:", provider, servers.length, "of", parse(raw).length);
+            return servers;
+          };
+          const watch = watchPeer;
+          watchPeer = pc => {
+            watch(pc);
+            pc.onicecandidateerror = e => console.log("Relay test: ICE error", e.errorCode, e.errorText);
+            pc.onicecandidate = e => {
+              if (e.candidate?.type === "relay") console.log("Relay test: allocated",e.candidate.relayProtocol);
+            };
+          };
+        },provider);
+      }
       return page;
     };
     const host = await open(), viewer = await open();
@@ -87,8 +123,26 @@ async function test() {
     await host.waitForSelector("#security-dialog.open");
     assert.ok((await host.textContent("#security-request-message")).includes((await viewer.textContent("#verification")).split(" · ")[1]));
     await checkLayout(host, "consent");
+    if (localRelay) assert.equal(issued, 1);
     await host.click("#btn-security-accept");
     await viewer.waitForFunction(() => inputChannel?.readyState === "open" && remoteScreenVideo.videoWidth);
+    if (process.env.TEST_PUBLIC) {
+      for (const page of [viewer, host]) {
+        const route = await page.evaluate(async () => {
+          const stats = await peerConnection.getStats();
+          const sample = LinkStream.measure(stats);
+          const candidate = stats.get(stats.get(sample.pairId)?.localCandidateId);
+          return {path:sample.path, transport:candidate?.relayProtocol, rtt:sample.rtt,
+            servers:peerConnection.getConfiguration().iceServers.filter(s=>s.username).length};
+        });
+        console.log("Selected path",route);
+      }
+    }
+    if (forced) {
+      if (localRelay) assert.equal(issued, 2);
+      for (const page of [host, viewer])
+        assert.equal(await page.evaluate(async () => LinkStream.measure(await peerConnection.getStats()).path), "Relay");
+    }
     assert.equal(await viewer.evaluate(() => controlAllowed),false);
     await viewer.evaluate(() => sendInput({type:"key",keycode:65,down:true}));
     await viewer.selectOption("#quality","saver");
@@ -147,6 +201,7 @@ async function test() {
       if (peerConnection.localDescription.sdp.includes(before)) throw Error("ICE credentials unchanged");
     });
     await viewer.waitForFunction(() => !isReconnecting && peerConnection.connectionState==="connected");
+    if (localRelay) assert.equal(issued, 4);
     assert.equal(await host.locator("#security-dialog.open").count(),0);
     await viewer.evaluate(() => resetSession());
     await host.waitForFunction(() => activeRole === null);

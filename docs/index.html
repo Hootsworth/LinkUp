@@ -28,9 +28,9 @@
   <div class="screen-view active" id="screen-home">
     <section class="hero wrap">
       <div class="intro">
-        <a class="announcement" href="#releases"><span id="stable-label">v1.1.1</span><span id="news">A new look for LinkUp</span> <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"/></svg></a>
+        <a class="announcement" href="#releases"><span id="stable-label">v1.2.0</span><span id="news">Automatic relay fallback</span> <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"/></svg></a>
         <h1>Remote desktop,<br><em>made simple.</em></h1>
-        <p>Share your screen or control another computer with a six-digit code. Free, open source, and ready to use without an account.</p>
+        <p>Connect with a six-digit code. If a firewall blocks the direct connection, LinkUp can relay your encrypted session automatically. Free and open source.</p>
         <div class="actions">
           <a class="primary" id="btn-primary-download" href="#platforms"><svg class="icon" aria-hidden="true"><use href="icons.svg#download"/></svg><span>Download LinkUp</span></a>
           <a class="text-link" href="#platforms">All downloads <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-down"/></svg></a>
@@ -81,7 +81,7 @@
     <div class="page-heading"><h1>Features</h1><p>Choose what to share, who can control your computer and how the session runs.</p></div>
     <div class="spotlight">
       <div><h2>One code, <em>two computers.</em></h2>
-        <p>Use six digits or three words to pair across networks. LinkUp’s built-in service exchanges connection details, then WebRTC sends the screen directly between devices.</p>
+        <p>Share six digits or three words. LinkUp prefers a direct connection and can switch to an encrypted relay path without asking you for server details.</p>
         <a class="text-link" href="how-it-works.html">See how pairing works <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"/></svg></a>
       </div>
       <figure class="desktop linked" aria-label="Two computers sharing the same screen">
@@ -103,6 +103,17 @@
   <section class="screen-view wrap page narrow" id="screen-releases">
     <div class="page-heading"><h1>Release notes</h1><p>What’s changed in LinkUp for macOS, Windows and Linux.</p></div>
     <div class="release-changelog">
+      <article class="release-summary" id="release-v1.2.0">
+        <h2>LinkUp v1.2.0</h2><time datetime="2026-12-30">December 30, 2026</time>
+        <h3>Connect across more networks</h3>
+        <p>Update both computers, leave the network profile on Automatic and enter your code as usual. LinkUp can use a relay when the two computers cannot connect directly.</p>
+        <ul>
+          <li>Encrypted sessions can travel over UDP, TCP or TLS on port 443. Open Stats to see which route is in use.</li>
+          <li>Video quality responds to rising network delay without penalizing a steady long-distance connection.</li>
+          <li>Local pairing and custom TURN remain available. Free relay capacity is shared and some networks may still block a session.</li>
+        </ul>
+        <a class="text-link" href="https://github.com/Hootsworth/LinkUp/releases/tag/v1.2.0">Release files and checksums <svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-up-right"/></svg></a>
+      </article>
       <article class="release-summary" id="release-v1.1.1">
         <h2>LinkUp v1.1.1</h2><time datetime="2026-12-18">December 18, 2026</time>
         <h3>A new look for the desktop app</h3>

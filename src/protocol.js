@@ -49,6 +49,17 @@ const LinkProtocol = (() => {
       Backquote:192, BracketLeft:219, Backslash:220, BracketRight:221, Quote:222
     })[code];
   }
-  return { code, phrase, endpoint, fingerprint, contentRect, key };
+  function relayServers(servers) {
+    if (!Array.isArray(servers)) return [];
+    return servers.slice(0, 4).flatMap(server => {
+      if (![server?.username, server?.credential].every(v => typeof v === "string" && v && v.length <= 1024)) return [];
+      const urls = [server.urls].flat().slice(0, 8).filter(url =>
+        typeof url === "string" && /^turns?:[a-z0-9.-]+:\d{1,5}(\?transport=(udp|tcp))?$/i.test(url) &&
+        !url.includes(":53?") && !url.endsWith(":53"));
+      return urls.length ? [{ urls, username: server.username, credential: server.credential }] : [];
+    });
+  }
+
+  return { relayServers, code, phrase, endpoint, fingerprint, contentRect, key };
 })();
 if (typeof module !== "undefined") module.exports = LinkProtocol;

@@ -9,14 +9,22 @@ const LinkStream = (() => {
   function valid(name) { return typeof name === "string" && Object.hasOwn(profiles, name); }
 
   // Back off promptly. Recover one step after three consecutive healthy samples.
-  function adapt(state, { rtt, loss, jitter, dropped, available, encode, cpu }) {
+  function adapt(state, { pairId, rtt, loss, jitter, dropped, available, encode, cpu }) {
+    // Propagation delay on a distant route is normal. React to extra queueing
+    // above that route's minimum RTT, resetting when ICE changes paths.
+    let baseline = pairId && pairId === state.pairId ? state.baseline : 0;
+    if (pairId && rtt > 0) {
+      baseline = Math.min(baseline || rtt, rtt);
+      rtt -= baseline;
+    }
+    const route = { pairId, baseline };
     let target = 0;
     if (rtt > 120 || jitter > 25 || loss > 2 || dropped > 5 || encode > 25 || cpu || (available > 0 && available < 3000000)) target = 1;
     if (rtt > 220 || jitter > 55 || loss > 6 || dropped > 12 || encode > 45 || (available > 0 && available < 1300000)) target = 2;
     if (rtt > 400 || jitter > 100 || loss > 12 || dropped > 25 || (available > 0 && available < 600000)) target = 3;
-    if (target >= state.level) return { level: target, healthy: 0 };
-    if (state.healthy >= 2) return { level: state.level - 1, healthy: 0 };
-    return { level: state.level, healthy: state.healthy + 1 };
+    if (target >= state.level) return { ...route, level: target, healthy: 0 };
+    if (state.healthy >= 2) return { ...route, level: state.level - 1, healthy: 0 };
+    return { ...route, level: state.level, healthy: state.healthy + 1 };
   }
 
   function limits(name, level, height, available, share = 1, idle = false) {
@@ -51,7 +59,7 @@ const LinkStream = (() => {
     else if (pair && candidates.every(c => c?.candidateType === "host" &&
       /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|127\.|f[cd][0-9a-f]{2}:|fe80:|::1$|.+\.local$)/i.test(c.address || c.ip))) path = "LAN";
     const result = {
-      path,
+      path, pairId: pair?.id,
       rtt: Math.round((pair?.currentRoundTripTime || 0) * 1000),
       available: pair?.availableOutgoingBitrate || 0,
       jitter: 0, bitrate: 0, loss: 0, dropped: 0, encode: 0, cpu: false, videos: []

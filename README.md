@@ -1,7 +1,7 @@
 # LinkUp
 
 <p align="center">
-  <strong>High-performance, decentralized peer-to-peer remote desktop application powered by Rust, Tauri, and WebRTC.</strong>
+  <strong>Free remote desktop for macOS, Windows and Linux with encrypted WebRTC connections.</strong>
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@ LinkUp is a Tauri and Rust remote desktop app. WebRTC carries video, audio, inpu
 
 [Get the latest stable installers](https://github.com/Hootsworth/LinkUp/releases/latest) · [Release notes](https://linkup.singulr.tech/#releases)
 
-Install 1.1 or later on both computers for built-in internet pairing. Choose Host, share the code privately, and enter it on the viewer. LinkUp uses the hosted pairing service automatically. Existing custom servers take priority. Clear a custom address in Settings to return to the built-in service.
+Install **LinkUp 1.2.0 or later on both computers** for automatic relay support. Choose Host, share the code privately, and enter it on the viewer. Leave **Settings → Network profile** on **Automatic**. LinkUp prefers a direct connection and can use an encrypted relay path when a firewall gets in the way. Open Stats to see LAN, Direct or Relay. Existing custom servers take priority. Clear a custom address in Settings to return to the built-in service.
 
 Starting with 1.0, LinkUp checks the latest stable GitHub release on startup, when the network returns and every six hours while idle. **Settings → Check for updates** runs a manual check. Enable automatic installation and restart while idle if you want future releases installed without a prompt. Otherwise, choose Install Update when prompted. Keep the app in a writable location outside the DMG. Some platforms may require installer approval.
 
@@ -35,7 +35,7 @@ The viewer toolbar includes screen layout, streaming quality, remote shortcuts, 
 | Smooth | 1080p | 60 fps | 8 Mbps |
 | Sharp | Source up to 4320p | 30 fps | 12 Mbps |
 
-These are ceilings. The host adjusts encoding using available bandwidth, round-trip time, jitter, packet loss, dropped frames and encoder load. A quiet screen can drop to 8 fps. WebRTC chooses the encoder, with a preference for power-efficient codecs when reported. Open **Stats** to inspect the negotiated codec, relay use, latency, loss, jitter, encoding time, resolution, frame rate and aggregate video bitrate.
+These are ceilings. The host adjusts encoding using available bandwidth, increases above the current route’s baseline round-trip time, jitter, packet loss, dropped frames and encoder load. A quiet screen can drop to 8 fps. WebRTC chooses the encoder, with a preference for power-efficient codecs when reported. Open **Stats** to inspect the negotiated codec, relay use, latency, loss, jitter, encoding time, resolution, frame rate and aggregate video bitrate.
 
 After connecting, the host can choose **Share a second screen** in supported system pickers. The viewer can then select either screen, side by side or picture in picture. Both feeds share the video budget. The second screen is view-only. The host can stop sharing it independently. For input, always select the full primary display as screen 1. The app disables input for captures reported as a window or tab.
 
@@ -53,8 +53,8 @@ On a brief interruption the host waits up to 30 seconds. The viewer retries ICE 
 
 ## Connectivity and cost
 
-- The default build uses `wss://linkup-pair.adityapdixit.workers.dev`. The service handles pairing codes, addresses and WebRTC descriptions. Video, audio, files and input travel between peers. To avoid registering a code online, enable **Settings → Local pairing only** before hosting. Nearby discovery uses IPv4 UDP broadcast on port 8081. Direct pairing uses HTTP on TCP 8081, so the code and connection descriptions are visible on the network. Use only on trusted LANs. Never forward this port to the internet. Screen and control traffic use encrypted WebRTC channels.
-- The app uses Cloudflare and Google STUN for address discovery. Networks blocking direct WebRTC may require an independently operated TURN relay. Enter TURN credentials in Settings on both devices. Passwords last for the current launch. No paid relay is bundled.
+- The default build uses `wss://linkup-pair.adityapdixit.workers.dev`. The service handles pairing codes, addresses and WebRTC descriptions. WebRTC encrypts video, audio, files and input between peers, including when a relay forwards the packets. To avoid registering a code online, enable **Settings → Local pairing only** before hosting. Nearby discovery uses IPv4 UDP broadcast on port 8081. Direct pairing uses HTTP on TCP 8081, so the code and connection descriptions are visible on the network. Use only on trusted LANs. Never forward this port to the internet. Screen and control traffic use encrypted WebRTC channels.
+- **Automatic** uses Cloudflare and Google STUN for address discovery. When supported by the pairing service, it also gathers relay routes. Relay providers can see connection addresses and traffic volume. The pairing service sends each peer’s public IP to Turnix when configured for region selection. WebRTC prefers direct paths and can use TURN over UDP, TCP or TLS when needed. Stats shows the selected route. Direct only disables local TURN allocation. Custom TURN passwords last for the current launch.
 - The hosted Worker uses a single SQLite-backed Durable Object. It forwards pairing messages and keeps short-lived attempt counters by source IP. Free plan limits can interrupt pairing. No paid plan is required by the code. See [Cloudflare plan limits](https://developers.cloudflare.com/durable-objects/platform/pricing/).
 - The app sends ordinary pointer moves on an unordered channel. Drags, clicks, scrolling and physical keyboard events use a reliable channel. Input is scoped to the viewer window. OS-reserved shortcuts, IME composition, and Wayland input are not guaranteed. Linux input uses X11 through rdev. Files are buffered in memory up to 256 MiB. Clipboard text is limited to 12,000 UTF-16 units.
 
@@ -72,6 +72,16 @@ For a separate self-hosted deployment, use the returned workers.dev hostname wit
 
 For local development run `npm ci --prefix signaling-server` and `node signaling-server/server.js`. This binds to loopback. Use `ws://127.0.0.1:8080` in Settings for both local peers. Non-loopback signaling requires WSS.
 
+### Automatic relay for operators
+
+Set secrets on the pairing Worker from `signaling-server` with `npx wrangler@4 secret put NAME`. Keep login passwords and API tokens out of the client, repository and logs.
+
+- [ExpressTURN Free](https://www.expressturn.com/) uses `EXPRESS_TURN_HOST` (hostname only), `EXPRESS_TURN_USER` and `EXPRESS_TURN_PASSWORD` from a dedicated TURN allocation. Use only if you accept that clients can extract and reuse **the relay credentials** outside LinkUp until rotated. Never use the dashboard password. Free accounts do not support temporary credentials.
+- [Turnix](https://turnix.io/turn-server) uses `TURNIX_API_TOKEN` from a dedicated free project. The Worker requests one-hour credentials. With ExpressTURN configured it supplies TLS/TCP on 443 alongside ExpressTURN UDP/TCP on 3478. By itself it supplies all three. WebRTC chooses the actual route. The free plan has limited regions and traffic.
+- [Cloudflare Realtime](https://developers.cloudflare.com/realtime/turn/generate-credentials/) is an optional standalone metered alternative. Leave `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` unset for free-only deployments. The Worker never calls Realtime while a free provider is configured.
+
+Without provider secrets, pairing stays direct. Existing builds continue using their original connection settings. The viewer needs a registered host code. The host app waits for approval. The Worker limits requests to eight per IP and 120 overall per minute. Public pairing codes are not account authentication. The limits do not cap relay bandwidth or prevent reuse. Revoke leaked credentials with the provider.
+
 ### Verification
 
 ```bash
@@ -83,7 +93,7 @@ node tests/session.cjs
 TEST_LAN=1 node tests/session.cjs
 ```
 
-The session test requires Google Chrome. It uses isolated profiles, local IP candidates, synthetic video and mocked native commands. The LAN variant simulates the Tauri exchange. To test the Worker, start `npx wrangler@4 dev --local --port 8798` in signaling-server and run `TEST_SIGNAL_URL=ws://127.0.0.1:8798 node tests/session.cjs` from the root. Use `TEST_PUBLIC=1 node tests/session.cjs` for a synthetic session against the built-in public endpoint. Verify actual LAN discovery, physical input, capture permissions, network loss and cross-network TURN separately on two devices.
+The session test requires Google Chrome. It uses isolated profiles, local IP candidates, synthetic video and mocked native commands. The LAN variant simulates the Tauri exchange. To test the Worker, start `npx wrangler@4 dev --local --port 8798` in signaling-server and run `TEST_SIGNAL_URL=ws://127.0.0.1:8798 node tests/session.cjs` from the root. Use `TEST_PUBLIC=1 node tests/session.cjs` for a synthetic session against the built-in public endpoint. Add `TEST_FORCE_RELAY=1` to require real relayed video on that service. Use `TEST_PUBLIC=1 TEST_PROVIDER=express node tests/session.cjs` or `TEST_PUBLIC=1 TEST_PROVIDER=turnix node tests/session.cjs` to isolate each provider. Space out runs to stay under the per-IP rate limit. For a local relay-only run set `TEST_TURN_URL`, `TEST_TURN_USER` and `TEST_TURN_PASSWORD` for a test relay before running `node tests/session.cjs`. The test checks both selected paths and credential refresh. Verify actual LAN discovery, physical input, capture permissions, network loss and cross-network TURN separately on two devices.
 
 ---
 

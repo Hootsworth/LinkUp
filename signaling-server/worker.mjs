@@ -1,3 +1,4 @@
+import { relayProvider } from "./relay.mjs";
 import { route } from "./router.mjs";
 
 export default {
@@ -9,7 +10,8 @@ export default {
 };
 
 export class Hub {
-  constructor(ctx) {
+  constructor(ctx, env) {
+    this.issue = relayProvider(env);
     this.ctx = ctx;
     this.clients = new Map();
     this.sql = ctx.storage.sql;
@@ -27,23 +29,28 @@ export class Hub {
     return new Response(null, { status: 101, webSocket: client });
   }
   webSocketMessage(ws, raw) {
-    route(ws, raw, {
+    const count = key => {
+      const minute = Math.floor(Date.now() / 60000);
+      const sql = this.sql;
+      if (minute !== this.lastMinute) {
+        sql.exec("DELETE FROM attempts WHERE minute < ?", minute);
+        this.lastMinute = minute;
+      }
+      const [row] = sql.exec("INSERT INTO attempts VALUES (?, ?, 1) ON CONFLICT(ip) DO UPDATE SET n=n+1 RETURNING n", key, minute);
+      return row.n;
+    };
+    return route(ws, raw, {
       read: socket => socket.deserializeAttachment(),
       write: (socket, state) => {
         socket.serializeAttachment(state);
         this.clients.set(state.id, socket);
       },
       find: id => this.clients.get(id),
-      allow: ip => {
-        const minute = Math.floor(Date.now() / 60000);
-        const sql = this.sql;
-        if (minute !== this.lastMinute) {
-          sql.exec("DELETE FROM attempts WHERE minute < ?", minute);
-          this.lastMinute = minute;
-        }
-        const [row] = sql.exec("INSERT INTO attempts VALUES (?, ?, 1) ON CONFLICT(ip) DO UPDATE SET n=n+1 RETURNING n", ip, minute);
-        return row.n <= 24;
-      }
+      allow: ip => count(ip) <= 24,
+      relay: this.issue && (ip => {
+        if (!ip || count("relay:" + ip) > 8 || count("relay:global") > 120) return [];
+        return this.issue(ip);
+      })
     });
   }
   webSocketClose(ws, code, reason) {

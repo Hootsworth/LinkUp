@@ -64,3 +64,77 @@ test("word pairing codes are valid on both signaling adapters", async () => {
   assert.ok(hostId.test("crane-yellow-sunset"));
   assert.equal(hostId.test("one-two"), false);
 });
+
+test("temporary relay credentials stay separate from signaling and are bounded per pairing", async () => {
+  const { route } = await import("../signaling-server/router.mjs");
+  const peers = new Map();
+  let issued = 0;
+  const adapter = {
+    read: ws => ws.state,
+    write(ws,state) { ws.state = state; peers.set(state.id,ws); },
+    find: id => peers.get(id), allow: () => true,
+    relay: () => [{ username:"user", credential:String(++issued), urls:["turn:example.com:3478"] }]
+  };
+  const socket = () => ({state:{ip:"local"}, send(raw) { this.last = JSON.parse(raw); }});
+  const host = socket(), viewer = socket();
+  const call = (ws,msg) => route(ws,JSON.stringify(msg),adapter);
+  const id = "client_" + "a".repeat(32);
+  call(host,{type:"register",id:"123456"});
+  call(viewer,{type:"register",id});
+  assert.equal(viewer.last.relay,true);
+  await call(viewer,{type:"relay",target:"987654"});
+  await call(host,{type:"relay",target:id});
+  assert.equal(issued,0);
+  await call(viewer,{type:"relay",target:"123456"});
+  assert.equal(viewer.last.iceServers[0].credential,"1");
+  await call(viewer,{type:"relay",target:"123456"});
+  assert.deepEqual(viewer.last.iceServers,[]);
+  call(viewer,{type:"signal",target:"123456",data:{sdp:{type:"offer",sdp:"test"}}});
+  assert.equal(host.last.type,"signal");
+  assert.ok(!JSON.stringify(host.last).includes("credential"));
+  await call(host,{type:"relay",target:id});
+  assert.equal(host.last.iceServers[0].credential,"2");
+  assert.ok(!JSON.stringify(viewer.state).includes("credential"));
+});
+
+test("relay provider filters STUN, keeps transports and handles service failure", async () => {
+  const { relayProvider } = await import("../signaling-server/relay.mjs");
+  assert.equal(relayProvider({}),null);
+  const env = { TURN_KEY_ID:"test", TURN_KEY_API_TOKEN:"private" };
+  const urls = ["turn:turn.cloudflare.com:3478?transport=udp","turn:turn.cloudflare.com:80?transport=tcp","turns:turn.cloudflare.com:443?transport=tcp"];
+  const issue = relayProvider(env,async (url,options) => {
+    assert.equal(options.headers.Authorization,"Bearer private");
+    assert.equal(JSON.parse(options.body).ttl,3600);
+    return {ok:true,json:async () => ({iceServers:[{urls:["stun:test:3478"]},
+      {username:"temp",credential:"short",urls:[...urls,"https://invalid","turn:example.org:53"]}]})};
+  });
+  assert.deepEqual(protocol.relayServers(await issue()),[{username:"temp",credential:"short",urls}]);
+  assert.deepEqual(await relayProvider(env,async()=>({ok:false}))(),[]);
+  assert.deepEqual(protocol.relayServers([null,{},false]),[]);
+});
+
+test("free relay mix isolates tokens and keeps ExpressTURN during Turnix outages", async () => {
+  const { relayProvider } = await import("../signaling-server/relay.mjs");
+  const env = { EXPRESS_TURN_HOST:"free.expressturn.com", EXPRESS_TURN_USER:"dedicated",
+    EXPRESS_TURN_PASSWORD:"relay-only", TURNIX_API_TOKEN:"private",
+    TURN_KEY_ID:"unused", TURN_KEY_API_TOKEN:"unused" };
+  const urls = ["turn:us-west.turnix.io:3478?transport=udp",
+    "turns:us-west.turnix.io:443?transport=tcp","turns:us-west.turnix.io:443?transport=udp"];
+  let sent;
+  const request = async (url,options) => {
+    sent = {url,headers:options.headers,redirect:options.redirect};
+    return {ok:true,json:async () => ({iceServers:[{urls,username:"temp",credential:"short"}]})};
+  };
+  const servers = await relayProvider(env,request)("192.0.2.1");
+  assert.equal(sent.redirect, "manual");
+  assert.equal(sent.url,"https://turnix.io/api/v1/credentials/ice");
+  assert.equal(sent.headers.Authorization,"Bearer private");
+  assert.equal(sent.headers["X-TURN-CLIENT-IP"],"192.0.2.1");
+  assert.deepEqual(servers[0].urls,["turn:free.expressturn.com:3478?transport=udp","turn:free.expressturn.com:3478?transport=tcp"]);
+  assert.deepEqual(servers[1].urls,[urls[1]]);
+  assert.deepEqual(protocol.relayServers(servers),servers);
+  assert.ok(!JSON.stringify(servers).includes("private"));
+  assert.deepEqual(await relayProvider(env,async()=>{throw Error("offline")})(),[servers[0]]);
+  assert.deepEqual((await relayProvider({TURNIX_API_TOKEN:"private"},request)())[0].urls,urls.slice(0,2));
+  assert.equal(relayProvider({EXPRESS_TURN_HOST:"free.expressturn.com"}),null);
+});

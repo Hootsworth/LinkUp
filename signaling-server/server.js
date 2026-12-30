@@ -1,6 +1,6 @@
 const { WebSocketServer } = require("ws");
 
-async function start(port = 8080, host = "127.0.0.1") {
+async function start(port = 8080, host = "127.0.0.1", relay = null) {
   const { route } = await import("./router.mjs");
   const server = new WebSocketServer({ port, host, maxPayload: 65536 });
   const clients = new Map();
@@ -8,6 +8,7 @@ async function start(port = 8080, host = "127.0.0.1") {
   const timer = setInterval(() => counts.clear(), 60000);
   server.on("close", () => clearInterval(timer));
   const adapter = {
+    relay,
     read: ws => ws.state,
     write(ws, state) {
       ws.state = state;

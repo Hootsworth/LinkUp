@@ -65,3 +65,14 @@ test("distinguish local candidates from public direct routes", () => {
   stats.set("remote", {candidateType:"srflx", address:"203.0.113.21"});
   assert.equal(measure(stats).path, "Direct");
 });
+
+test("distance alone does not reduce quality and a route change resets the delay baseline", () => {
+  let state = {level:0, healthy:0};
+  for (const rtt of [310, 325, 300, 335]) {
+    state = adapt(state, {pairId:"A", rtt});
+    assert.equal(state.level, 0);
+  }
+  assert.equal(adapt(state,{pairId:"A", rtt:540}).level, 2);
+  assert.equal(adapt(state,{pairId:"B", rtt:540}).level, 0);
+  assert.equal(adapt(state,{pairId:"A", rtt:310, loss:15}).level, 3);
+});
