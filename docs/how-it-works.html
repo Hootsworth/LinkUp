@@ -26,11 +26,11 @@
 </header>
 <main>
   <section class="wrap page guide">
-    <div class="page-heading"><h1>How it works</h1><p>Install LinkUp on both computers, then follow these steps to start a session.</p></div>
+    <div class="page-heading"><h1>How it works</h1><p>Update both computers to LinkUp 1.2.1 or later, then follow these steps to start a session.</p></div>
     <div class="steps">
-      <section><div class="example"><svg class="icon" aria-hidden="true"><use href="icons.svg#monitor"/></svg> 482 916</div><h3>Share a code</h3><p>On the computer you want to share, select <b>Start hosting</b>. Send the six digits or three words privately. The code expires after 10 minutes.</p></section>
-      <section><div class="example"><svg class="icon" aria-hidden="true"><use href="icons.svg#laptop"/></svg><span>482 916</span><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"/></svg></div><h3>Connect the viewer</h3><p>On the other computer, choose <b>Connect</b> and enter the code. Leave the address blank for internet pairing.</p></section>
-      <section><div class="example"><svg class="icon" aria-hidden="true"><use href="icons.svg#shield-check"/></svg> 3A:5F:8C:27</div><h3>Verify and approve</h3><p>Compare the characters shown on both devices. If they match, choose permissions, approve the viewer and select a screen.</p></section>
+      <section><div class="example"><svg class="icon" aria-hidden="true"><use href="icons.svg#monitor"/></svg> 482 916 307</div><h3>Share a code</h3><p>On the computer you want to share, select <b>Start hosting</b>. Send the nine digits or four words privately. The code expires after 10 minutes.</p></section>
+      <section><div class="example"><svg class="icon" aria-hidden="true"><use href="icons.svg#laptop"/></svg><span>482 916 307</span><svg class="icon" aria-hidden="true"><use href="icons.svg#arrow-right"/></svg></div><h3>Connect the viewer</h3><p>On the other computer, choose <b>Connect</b> and enter the code. Leave the address blank for internet pairing.</p></section>
+      <section><div class="example"><svg class="icon" aria-hidden="true"><use href="icons.svg#shield-check"/></svg> 3A:5F:8C:27:4B:ED</div><h3>Verify and approve</h3><p>Compare the characters shown on both devices. If they match, choose permissions, approve the viewer and select a screen.</p></section>
     </div>
     <div class="narrow">
       <h2>Behind the connection</h2>
@@ -40,8 +40,11 @@
         <p>Both devices contact LinkUp’s Cloudflare Worker over a secure WebSocket. It handles pairing codes and connection details. The Worker briefly tracks attempts by IP address to limit guessing.</p>
         <p>STUN helps each device find its public network address. WebRTC then looks for a direct path for encrypted video, files and input. The pairing service stays out of this traffic.</p>
         <h3>Automatic relay fallback</h3>
-        <p>With LinkUp 1.2 or later on both computers, leave <b>Network profile</b> on <b>Automatic</b>. If the direct route is blocked, WebRTC can use ExpressTURN over UDP or TCP, or Turnix over TLS on port 443. You only need the pairing code.</p>
+        <p>With LinkUp 1.2.1 or later on both computers, leave <b>Network profile</b> on <b>Automatic</b>. If the direct route is blocked, WebRTC can use temporary Turnix credentials for UDP, TCP or TLS on port 443. You only need the pairing code.</p>
         <p>WebRTC encrypts the session between devices. Relay providers can see network addresses and traffic volume. The pairing service sends your public IP address to Turnix to select a nearby region. Choose <b>Direct only</b> to skip relay requests on this device, or <b>Local pairing only</b> on both computers for a trusted LAN.</p>
+        <h3>Hosting from Windows Remote Desktop</h3>
+        <p>Keep the Remote Desktop window connected and visible. Minimizing it can freeze the picture. Closing it can remove the screen. Reopen the same session to resume if capture is still running, or share again with a new code.</p>
+        <p>To share independently, start LinkUp directly on the awake home PC. LinkUp asks Windows to delay idle sleep during sharing. It cannot wake or unlock a computer.</p>
         <h3>When a connection fails</h3>
         <p>Check that both apps are current and the host is ready. Clear any old custom server address in Settings to use the built-in service. Free service limits can temporarily interrupt pairing.</p>
         <p>Check that both devices use Automatic. If a network blocks all available routes or free relay capacity runs out, try another network or use a trusted custom TURN service.</p>
@@ -49,7 +52,7 @@
       <section id="pane-ldsh">
         <h3>Pair on a trusted local network</h3>
         <p>Enable <b>Local pairing only</b> in Settings before hosting. On the viewer, select a nearby host or enter its private IPv4 address. Enter the code as usual.</p>
-        <p>Discovery uses UDP port 8081. Local pairing exchanges the code and connection details over HTTP on TCP port 8081. Keep this port private because other devices on the network may see this information.</p>
+        <p>Discovery uses UDP port 8081. Local devices can see that a host is available. The apps use your shared code to encrypt pairing details on TCP port 8081 without sending the code over the LAN. Keep this port private.</p>
       </section>
       <section id="pane-stream">
         <h3>Adjust the live stream</h3>

@@ -2,27 +2,6 @@
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 
-// Override console to print to backend stdout for absolute debug visibility
-const origLog = console.log;
-const origError = console.error;
-const origWarn = console.warn;
-
-console.log = (...args) => {
-  origLog(...args);
-  const text = args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' ');
-  invoke("js_log", { msg: `[LOG] ${text}` }).catch(() => {});
-};
-console.error = (...args) => {
-  origError(...args);
-  const text = args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' ');
-  invoke("js_log", { msg: `[ERROR] ${text}` }).catch(() => {});
-};
-console.warn = (...args) => {
-  origWarn(...args);
-  const text = args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' ');
-  invoke("js_log", { msg: `[WARN] ${text}` }).catch(() => {});
-};
-
 // UI Screens
 const viewSelection = document.getElementById("screen-selection");
 const viewHosting = document.getElementById("screen-hosting");
@@ -327,9 +306,13 @@ const viewerClipboard = document.getElementById("viewer-clipboard");
 const nearby = document.getElementById("nearby");
 const verification = document.getElementById("verification");
 const checkFiles = document.getElementById("check-files");
-const verifyText = fp => fp.slice(0, 11);
+const verifyText = fp => fp.slice(0, 17);
 
 function closeSession() {
+  clearTimeout(desktopTimer);
+  desktopPaused = false;
+  sessionState = "local";
+  desktopWarning.hidden = pausedNotice.hidden = true;
   generation++;
   resetStreaming();
   checkAllowInput.disabled = false;
@@ -482,11 +465,12 @@ btnModeHost.addEventListener("click", async () => {
   const session = ++generation;
   document.querySelector("#screen-hosting .info-box").hidden = false;
   activeRole = "host";
+  watchDesktop(session);
   savedHostCode = pairStyle.value === "phrase" ? LinkProtocol.phrase() : LinkProtocol.code();
   signalUrl = pairingServer();
   showScreen(viewHosting);
   localConnectionCode.classList.toggle("phrase", savedHostCode.includes("-"));
-  localConnectionCode.textContent = savedHostCode.includes("-") ? savedHostCode : savedHostCode.slice(0, 3) + " " + savedHostCode.slice(3);
+  localConnectionCode.textContent = savedHostCode.includes("-") ? savedHostCode : savedHostCode.match(/.{3}/g).join(" ");
   hostStatusText.textContent = "Starting local pairing…";
   hostStatusDot.className = "status-dot pulsing";
   hostIpAddress.textContent = "Checking…";
@@ -513,7 +497,7 @@ listen("lan-offer", ({ payload: { id, offer, ip } }) => {
 
 async function handleOffer(sender, data, route, reply, ws) {
   const decline = () => reply({ rejected: true });
-  if (activeRole !== "host" || pending || !/^client_[a-f0-9]{32}$/.test(sender) ||
+  if (activeRole !== "host" || (!viewer && desktopPaused) || pending || !/^client_[a-f0-9]{32}$/.test(sender) ||
       data?.sdp?.type !== "offer") return decline();
   let fp;
   try { fp = LinkProtocol.fingerprint(data.sdp); } catch { return decline(); }
@@ -548,6 +532,7 @@ async function handleOffer(sender, data, route, reply, ws) {
   consentTimer = setTimeout(btnSecurityDecline.onclick, 25000);
   btnSecurityAccept.onclick = async () => {
     if (session !== generation || pending !== sender) return;
+    if (desktopPaused) return btnSecurityDecline.onclick();
     clearTimeout(consentTimer);
     clearTimeout(expiryTimer);
     setModal(securityDialog, false);
@@ -564,6 +549,12 @@ async function handleOffer(sender, data, route, reply, ws) {
       if (pc !== peerConnection) return;
       await startHostScreenShare();
       if (pc !== peerConnection) return;
+      const primary = localScreenStream.getVideoTracks()[0];
+      primary.onmute = primary.onunmute = () => {
+        if (pc === peerConnection) updateDesktopState();
+      };
+      if (desktopPaused) localScreenStream.getTracks().forEach(t => { t.enabled = false; });
+      updateDesktopState();
       keepWebviewAlive();
       await preferVideoCodec(pc);
       const sdp = await description(pc, await pc.createAnswer());
@@ -659,7 +650,7 @@ function setupHostPeerConnection() {
         if (["move", "click", "key", "wheel"].includes(inputEvent.type)) {
           applyControl(inputEvent);
         } else if (inputEvent.type === "clipboard") {
-          if (!viewerOptIn || !checkAllowClipboard.checked || typeof inputEvent.text !== "string" || inputEvent.text.length > 12000) {
+          if (desktopPaused || !viewerOptIn || !checkAllowClipboard.checked || typeof inputEvent.text !== "string" || inputEvent.text.length > 12000) {
             return;
           }
           // Sync clipboard natively on Host
@@ -674,6 +665,49 @@ function setupHostPeerConnection() {
       setupFileChannelHandlers(fileChannel);
     }
   };
+}
+
+const desktopWarning = document.getElementById("desktop-warning");
+const pausedNotice = document.getElementById("desktop-paused");
+let desktopPaused = false, desktopTimer, sessionState = "local";
+
+function updateDesktopState() {
+  if (activeRole !== "host") return;
+  const track = localScreenStream?.getVideoTracks()[0];
+  const paused = sessionState === "disconnected" || !!track?.muted;
+  const warning = paused ? "Sharing paused. Restore the display or reconnect the same Remote Desktop session."
+    : sessionState === "rdp" ? "Remote Desktop is providing this screen. Keep its window connected and visible, or share from the PC directly." : "";
+  desktopWarning.hidden = !warning;
+  desktopWarning.textContent = warning;
+  if (paused === desktopPaused) return;
+  desktopPaused = paused;
+  if (paused) {
+    releaseInputs();
+    receivedChunks = [];
+    incomingFileInfo = null;
+    hideFileProgressOverlay();
+  }
+  for (const stream of [localScreenStream, secondStream]) {
+    stream?.getTracks().forEach(t => { t.enabled = !paused; });
+  }
+  sendPermissions();
+}
+
+async function watchDesktop(session) {
+  if (session !== generation || activeRole !== "host") return;
+  try {
+    const state = await invoke("desktop_state", { sharing: !!localScreenStream && !desktopPaused });
+    if (session !== generation) return;
+    sessionState = state;
+    updateDesktopState();
+  } catch {
+    if (session !== generation) return;
+    if (sessionState === "rdp") {
+      sessionState = "disconnected";
+      updateDesktopState();
+    }
+  }
+  desktopTimer = setTimeout(() => watchDesktop(session), 1500);
 }
 
 async function startHostScreenShare() {
@@ -787,11 +821,11 @@ function startHostClipboardMonitor() {
   const channelOwner = peerConnection;
   let reading = false;
   clipboardInterval = setInterval(async () => {
-    if (reading || !checkAllowClipboard.checked || !viewerOptIn || inputChannel?.readyState !== "open") return;
+    if (desktopPaused || reading || !checkAllowClipboard.checked || !viewerOptIn || inputChannel?.readyState !== "open") return;
     reading = true;
     try {
       const text = await invoke("read_clipboard");
-      if (channelOwner !== peerConnection || !checkAllowClipboard.checked || !viewerOptIn) return;
+      if (desktopPaused || channelOwner !== peerConnection || !checkAllowClipboard.checked || !viewerOptIn) return;
       if (text && text.length <= 12000 && text !== lastSentClipboardText) {
         lastSentClipboardText = text;
         sendInput({ type:"clipboard", text });
@@ -837,7 +871,7 @@ btnClientBack.addEventListener("click", resetSession);
 
 btnClientConnect.addEventListener("click", async () => {
   savedHostCode = inputHostCode.value.trim().toLowerCase().replace(/\s+/g, m => /[a-z]/i.test(inputHostCode.value) ? "-" : "");
-  if (!/^(?:[1-9]\d{5}|[a-z]{2,10}(?:-[a-z]{2,10}){2})$/.test(savedHostCode)) return failClient("Enter the six-digit code or three-word phrase.");
+  if (!/^(?:[1-9]\d{8}|[a-z]{2,10}(?:-[a-z]{2,10}){3})$/.test(savedHostCode)) return failClient("Enter nine digits or four words. Update both computers to 1.2.1 or later.");
   const target = nearby.value || inputClientSigUrl.value.trim();
   localRoute = target && !/^wss?:\/\//i.test(target) ? target : "";
   if (lanOnly.checked && target && !localRoute) return failClient("Local pairing only is enabled in Settings.");
@@ -1001,7 +1035,8 @@ function sendInput(event) {
 }
 
 function sendPermissions() {
-  sendInput({ type: "permissions", control: checkAllowInput.checked, clipboard: checkAllowClipboard.checked, files: checkFiles.checked, second: !!secondStream });
+  sendInput({ type: "permissions", paused: desktopPaused, control: !desktopPaused && checkAllowInput.checked,
+    clipboard: !desktopPaused && checkAllowClipboard.checked, files: !desktopPaused && checkFiles.checked, second: !!secondStream });
 }
 
 function releaseInputs() {
@@ -1032,7 +1067,7 @@ window.addEventListener("blur", () => {
 });
 
 function applyControl(event) {
-  if (activeRole !== "host" || checkAllowInput.disabled || !checkAllowInput.checked || isReconnecting) return;
+  if (desktopPaused || activeRole !== "host" || checkAllowInput.disabled || !checkAllowInput.checked || isReconnecting) return;
   if (requestedLayout === "second") return;
   if (feedback.quiet && Date.now() - lastMotion > 8000) {
     feedback.quiet = false;
@@ -1343,6 +1378,7 @@ shareSecond.onclick = async () => {
     stream = await navigator.mediaDevices.getDisplayMedia({ video:{ frameRate:{ideal:30,max:60} }, audio:false });
     const track = stream.getVideoTracks()[0];
     if (pc !== peerConnection || !track) return;
+    track.enabled = !desktopPaused;
     await sender.replaceTrack(track);
     if (pc !== peerConnection || track.readyState === "ended") return;
     lastApplied.delete(sender);
@@ -1472,7 +1508,7 @@ function setupFileChannelHandlers(channel) {
   channel.binaryType = "arraybuffer";
   
   channel.onmessage = (event) => {
-    if (channel !== fileChannel || activeRole !== "host" || !checkFiles.checked) return;
+    if (desktopPaused || channel !== fileChannel || activeRole !== "host" || !checkFiles.checked) return;
     if (typeof event.data === "string") {
       let msg;
       try { msg = JSON.parse(event.data); } catch { return; }
@@ -1563,6 +1599,7 @@ function setupClientInputChannelHandlers(channel) {
       } else if (data.type === "end") {
         resetSession();
       } else if (data.type === "permissions") {
+        pausedNotice.hidden = data.paused !== true;
         controlAllowed = data.control === true;
         clipboardAllowed = data.clipboard === true;
         btnTransferFile.disabled = data.files !== true;

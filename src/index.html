@@ -10,7 +10,7 @@
 <body>
   <div class="app-container">
     <header class="app-header">
-      <div class="logo"><img src="logo.png" alt="">LinkUp <small>v1.2.0</small></div>
+      <div class="logo"><img src="logo.png" alt="">LinkUp <small>v1.2.1</small></div>
       <div class="header-actions">
         <span id="service-mode"></span>
         <button class="btn secondary compact" id="btn-toggle-settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg>Settings</button>
@@ -58,12 +58,13 @@
           </div>
           <div class="info-box">
             <div class="code-row">
-              <span id="local-connection-code" aria-label="Connection code">------</span>
+              <span id="local-connection-code" aria-label="Connection code">---------</span>
               <button id="copy-code" aria-label="Copy connection code" title="Copy code"><svg aria-hidden="true" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg></button>
             </div>
             <p id="code-help" role="status">Share privately with one viewer. Expires in 10 minutes.</p>
             <div class="local-ip">Local address <span id="host-ip-address">…</span></div>
           </div>
+          <p id="desktop-warning" role="status" hidden></p>
           <div id="host-permissions">
             <div class="permissions-checklist">
               <h2>Viewer permissions</h2>
@@ -84,10 +85,10 @@
         <div class="panel">
           <div class="panel-head">
             <div class="emblem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" /> <path d="M20.054 15.987H3.946" /></svg></div>
-            <div><h1>Connect to a device</h1><p>Enter the six digits or three words from your host.</p></div>
+            <div><h1>Connect to a device</h1><p>Enter the nine digits or four words from your host.</p></div>
           </div>
           <label for="input-host-code">Connection code</label>
-          <input type="text" maxlength="36" autocomplete="off" autocapitalize="none" spellcheck="false" id="input-host-code" placeholder="123 456 or crane-yellow-sunset">
+          <input type="text" maxlength="48" autocomplete="off" autocapitalize="none" spellcheck="false" id="input-host-code" placeholder="123 456 789 or crane-yellow-sunset-apple">
           <label for="nearby">Nearby computers</label>
           <div class="nearby-row">
             <select id="nearby"></select>
@@ -110,6 +111,7 @@
 
       <!-- 5. REMOTE VIEWING WORKSPACE -->
       <section id="screen-remote-view" class="screen-view full-screen-view">
+        <p id="desktop-paused" role="status" hidden>Screen paused. Restore the host display or reconnect its Remote Desktop session.</p>
         <!-- Floating overlay controller -->
         <div class="floating-controls">
           <div class="floating-status">
@@ -191,7 +193,7 @@
             <h2>Connection</h2>
             <div class="field-pair">
               <div><label for="pair-style">Host code</label>
-                <select id="pair-style"><option value="digits">Six digits</option><option value="phrase">Three words</option></select>
+                <select id="pair-style"><option value="digits">Nine digits</option><option value="phrase">Four words</option></select>
               </div>
               <div><label for="relay-style">Network profile</label>
                 <select id="relay-style"><option value="auto">Automatic</option><option value="direct-only">Direct only</option><option value="custom">Custom TURN</option></select>

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const protocol = require("../src/protocol");
 
 test("codes, endpoint restrictions, and verification", () => {
-  for (let i = 0; i < 1000; i++) assert.match(protocol.code(), /^[1-9]\d{5}$/);
+  for (let i = 0; i < 1000; i++) assert.match(protocol.code(), /^[1-9]\d{8}$/);
   assert.throws(() => protocol.endpoint("ws://example.com"));
   assert.throws(() => protocol.endpoint("wss://foo:pwd@example.com"));
   assert.equal(protocol.endpoint("ws://localhost:8080"), "ws://localhost:8080/");
@@ -113,7 +113,7 @@ test("relay provider filters STUN, keeps transports and handles service failure"
   assert.deepEqual(protocol.relayServers([null,{},false]),[]);
 });
 
-test("free relay mix isolates tokens and keeps ExpressTURN during Turnix outages", async () => {
+test("relay credentials expire and provider failure never exposes a static login", async () => {
   const { relayProvider } = await import("../signaling-server/relay.mjs");
   const env = { EXPRESS_TURN_HOST:"free.expressturn.com", EXPRESS_TURN_USER:"dedicated",
     EXPRESS_TURN_PASSWORD:"relay-only", TURNIX_API_TOKEN:"private",
@@ -130,11 +130,8 @@ test("free relay mix isolates tokens and keeps ExpressTURN during Turnix outages
   assert.equal(sent.url,"https://turnix.io/api/v1/credentials/ice");
   assert.equal(sent.headers.Authorization,"Bearer private");
   assert.equal(sent.headers["X-TURN-CLIENT-IP"],"192.0.2.1");
-  assert.deepEqual(servers[0].urls,["turn:free.expressturn.com:3478?transport=udp","turn:free.expressturn.com:3478?transport=tcp"]);
-  assert.deepEqual(servers[1].urls,[urls[1]]);
+  assert.deepEqual(servers,[{urls:urls.slice(0,2),username:"temp",credential:"short"}]);
   assert.deepEqual(protocol.relayServers(servers),servers);
-  assert.ok(!JSON.stringify(servers).includes("private"));
-  assert.deepEqual(await relayProvider(env,async()=>{throw Error("offline")})(),[servers[0]]);
-  assert.deepEqual((await relayProvider({TURNIX_API_TOKEN:"private"},request)())[0].urls,urls.slice(0,2));
-  assert.equal(relayProvider({EXPRESS_TURN_HOST:"free.expressturn.com"}),null);
+  assert.deepEqual(await relayProvider(env,async()=>{throw Error("offline")})(),[]);
+  assert.equal(relayProvider({EXPRESS_TURN_HOST:"free.expressturn.com",EXPRESS_TURN_USER:"user",EXPRESS_TURN_PASSWORD:"old"}),null);
 });

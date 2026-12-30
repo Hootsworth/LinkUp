@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod capture;
+mod desktop;
 mod input;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -244,11 +245,6 @@ fn write_clipboard(text: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn js_log(msg: String) {
-    println!("[JS LOG] {}", msg);
-}
-
-#[tauri::command]
 fn toggle_fullscreen(window: tauri::Window) {
     if let Ok(is_fullscreen) = window.is_fullscreen() {
         let _ = window.set_fullscreen(!is_fullscreen);
@@ -259,6 +255,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
+            desktop::desktop_state,
             toggle_fullscreen,
             get_local_ip,
             start_host,
@@ -271,7 +268,6 @@ fn main() {
             check_for_update,
             apply_update,
             update_capture_params,
-            js_log,
             lan::start_lan,
             lan::pair_lan,
             lan::answer_lan,

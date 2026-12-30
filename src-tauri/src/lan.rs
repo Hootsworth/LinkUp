@@ -21,8 +21,8 @@ fn local(ip: IpAddr) -> bool {
     matches!(ip, IpAddr::V4(v) if v.is_private() || v.is_loopback() || v.is_link_local())
 }
 
-const QUERY: &[u8] = b"linkup/discover/1";
-const REPLY: &[u8] = b"linkup/host/1";
+const QUERY: &[u8] = b"linkup/discover/2";
+const REPLY: &[u8] = b"linkup/host/2";
 const LIMIT: usize = 65536;
 static NEXT: AtomicU32 = AtomicU32::new(1);
 static PENDING: LazyLock<Mutex<HashMap<u32, oneshot::Sender<Value>>>> =
@@ -57,72 +57,112 @@ pub async fn discover_hosts() -> Result<Vec<String>, String> {
     Ok(found)
 }
 
+// One new password-authenticated exchange per TCP connection, including restarts.
+// No HTTP downgrade. A key is used for exactly one offer and one answer.
+use ring::aead::{self, Aad, LessSafeKey, Nonce, UnboundKey};
+use spake2::{Ed25519Group, Identity, Password, Spake2};
+use std::io::{Error, ErrorKind, Result as IoResult};
+
+const MAGIC: &[u8; 5] = b"LUP2\0";
+const OFFER: u8 = 1;
+const ANSWER: u8 = 2;
+
+fn invalid() -> Error {
+    Error::new(
+        ErrorKind::InvalidData,
+        "Secure LAN pairing failed. Check the code and update both apps.",
+    )
+}
+
+async fn handshake(stream: &mut TcpStream, code: &str, client: bool) -> IoResult<LessSafeKey> {
+    let viewer = Identity::new(b"LinkUp LAN v2 viewer");
+    let host = Identity::new(b"LinkUp LAN v2 host");
+    let password = Password::new(code.as_bytes());
+    if client {
+        stream.write_all(MAGIC).await?;
+    } else {
+        let mut prefix = [0; 5];
+        stream.read_exact(&mut prefix).await?;
+        if &prefix != MAGIC {
+            return Err(invalid());
+        }
+    }
+    let (state, hello) = if client {
+        Spake2::<Ed25519Group>::start_a(&password, &viewer, &host)
+    } else {
+        Spake2::<Ed25519Group>::start_b(&password, &viewer, &host)
+    };
+    stream.write_all(&hello).await?;
+    let mut peer = vec![0; hello.len()];
+    stream.read_exact(&mut peer).await?;
+    let shared = state.finish(&peer).map_err(|_| invalid())?;
+    let key = UnboundKey::new(&aead::CHACHA20_POLY1305, &shared).map_err(|_| invalid())?;
+    Ok(LessSafeKey::new(key))
+}
+
+async fn send_frame(
+    stream: &mut TcpStream,
+    key: &LessSafeKey,
+    direction: u8,
+    value: &Value,
+) -> IoResult<()> {
+    let mut bytes = serde_json::to_vec(value)?;
+    if bytes.len() > LIMIT {
+        return Err(invalid());
+    }
+    key.seal_in_place_append_tag(
+        Nonce::assume_unique_for_key([direction; 12]),
+        Aad::from(MAGIC),
+        &mut bytes,
+    )
+    .map_err(|_| invalid())?;
+    stream.write_u32(bytes.len() as u32).await?;
+    stream.write_all(&bytes).await
+}
+
+async fn read_frame(stream: &mut TcpStream, key: &LessSafeKey, direction: u8) -> IoResult<Value> {
+    let len = stream.read_u32().await? as usize;
+    if !(16..=LIMIT + 16).contains(&len) {
+        return Err(invalid());
+    }
+    let mut bytes = vec![0; len];
+    stream.read_exact(&mut bytes).await?;
+    let plain = key
+        .open_in_place(
+            Nonce::assume_unique_for_key([direction; 12]),
+            Aad::from(MAGIC),
+            &mut bytes,
+        )
+        .map_err(|_| invalid())?;
+    Ok(serde_json::from_slice(plain)?)
+}
+
 #[tauri::command]
-pub async fn pair_lan(ip: String, offer: Value) -> Result<Value, String> {
+pub async fn pair_lan(ip: String, mut offer: Value) -> Result<Value, String> {
     let ip = ip
         .parse::<Ipv4Addr>()
         .map_err(|_| "Enter an IPv4 address")?;
     if !local(ip.into()) {
         return Err("Use WSS outside your LAN".into());
     }
-    let body = offer.to_string();
-    if body.len() > LIMIT {
-        return Err("Offer too large".into());
-    }
-    let wait = if offer["restart"] == true { 7 } else { 50 };
+    let code = offer
+        .as_object_mut()
+        .and_then(|o| o.remove("code"))
+        .ok_or("Missing pairing code")?;
+    let code = code
+        .as_str()
+        .filter(|c| !c.is_empty())
+        .ok_or("Missing pairing code")?;
+    let wait = if offer["restart"] == true { 12 } else { 50 };
     timeout(Duration::from_secs(wait), async {
         let mut stream = TcpStream::connect((ip, 8081)).await?;
-        let headers = format!(
-            "POST /pair HTTP/1.1\r\nHost: {ip}:8081\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()
-        );
-        stream.write_all(format!("{headers}{body}").as_bytes()).await?;
-        let mut response = String::new();
-        stream.take((LIMIT + 1024) as u64).read_to_string(&mut response).await?;
-        let (_, body) = response.split_once("\r\n\r\n").ok_or(std::io::ErrorKind::InvalidData)?;
-        Ok::<Value, std::io::Error>(serde_json::from_str(body)?)
+        let key = handshake(&mut stream, code, true).await?;
+        send_frame(&mut stream, &key, OFFER, &offer).await?;
+        read_frame(&mut stream, &key, ANSWER).await
     })
     .await
     .map_err(|_| "LAN pairing timed out")?
-    .map_err(|e| e.to_string())
-}
-
-async fn read_offer(stream: &mut TcpStream) -> Option<Value> {
-    let mut buf = Vec::new();
-    let mut chunk = [0; 2048];
-    let end = loop {
-        let n = stream.read(&mut chunk).await.ok()?;
-        if n == 0 {
-            return None;
-        }
-        buf.extend_from_slice(&chunk[..n]);
-        if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-            break i + 4;
-        }
-        if buf.len() > 4096 {
-            return None;
-        }
-    };
-    let headers = std::str::from_utf8(&buf[..end]).ok()?;
-    if !headers.starts_with("POST /pair HTTP/1.1\r\n")
-        || headers.to_ascii_lowercase().contains("\r\norigin:")
-    {
-        return None;
-    }
-    let len = headers.lines().find_map(|line| {
-        let (k, v) = line.split_once(':')?;
-        if k.eq_ignore_ascii_case("content-length") {
-            v.trim().parse::<usize>().ok()
-        } else {
-            None
-        }
-    })?;
-    if len > LIMIT || buf.len() > end + len {
-        return None;
-    }
-    let start = buf.len();
-    buf.resize(end + len, 0);
-    stream.read_exact(&mut buf[start..]).await.ok()?;
-    serde_json::from_slice(&buf[end..]).ok()
+    .map_err(|_| invalid().to_string())
 }
 
 #[tauri::command]
@@ -191,11 +231,18 @@ pub async fn start_lan(app: tauri::AppHandle, code: String) -> Result<bool, Stri
 }
 
 async fn handle_offer(mut stream: TcpStream, ip: IpAddr, app: tauri::AppHandle, code: String) {
-    let Ok(Some(offer)) = timeout(Duration::from_secs(4), read_offer(&mut stream)).await else {
+    let Ok(Ok((key, mut offer))) = timeout(Duration::from_secs(5), async {
+        let key = handshake(&mut stream, &code, false).await?;
+        let offer = read_frame(&mut stream, &key, OFFER).await?;
+        Ok::<_, Error>((key, offer))
+    })
+    .await
+    else {
         return;
     };
     let mut answer = json!({"rejected": true});
-    if offer["code"] == code && offer["sdp"]["type"] == "offer" {
+    if offer["sdp"]["type"] == "offer" && offer.is_object() {
+        offer["code"] = json!(code);
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = oneshot::channel();
         PENDING.lock().unwrap().insert(id, tx);
@@ -209,11 +256,11 @@ async fn handle_offer(mut stream: TcpStream, ip: IpAddr, app: tauri::AppHandle, 
         }
         PENDING.lock().unwrap().remove(&id);
     }
-    let body = answer.to_string();
-    let headers=format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
-    let _ = stream
-        .write_all(format!("{headers}{body}").as_bytes())
-        .await;
+    let _ = timeout(
+        Duration::from_secs(3),
+        send_frame(&mut stream, &key, ANSWER, &answer),
+    )
+    .await;
 }
 
 #[cfg(test)]
@@ -221,45 +268,57 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn fragmented_offer_and_bounded_body() {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let addr = listener.local_addr().unwrap();
-        let send = tokio::spawn(async move {
-            let mut stream = TcpStream::connect(addr).await.unwrap();
-            let body = json!({"sdp": "x".repeat(24000)}).to_string();
-            stream
-                .write_all(
-                    format!(
-                        "POST /pair HTTP/1.1\r\nContent-Length: {}\r\n\r\n",
-                        body.len()
-                    )
-                    .as_bytes(),
-                )
-                .await
-                .unwrap();
-            for chunk in body.as_bytes().chunks(311) {
-                stream.write_all(chunk).await.unwrap();
+    async fn secure_pairing_requires_matching_codes() {
+        for matches in [true, false] {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            let viewer = tokio::spawn(async move {
+                let mut s = TcpStream::connect(addr).await.unwrap();
+                let key = handshake(&mut s, "123456789", true).await.unwrap();
+                send_frame(&mut s, &key, OFFER, &json!({"sdp":"x".repeat(24000)}))
+                    .await
+                    .unwrap();
+                read_frame(&mut s, &key, ANSWER).await
+            });
+            let (mut s, _) = listener.accept().await.unwrap();
+            let key = handshake(
+                &mut s,
+                if matches { "123456789" } else { "987654321" },
+                false,
+            )
+            .await
+            .unwrap();
+            let result = read_frame(&mut s, &key, OFFER).await;
+            if matches {
+                assert_eq!(result.unwrap()["sdp"], "x".repeat(24000));
+                send_frame(&mut s, &key, ANSWER, &json!({"accepted":true}))
+                    .await
+                    .unwrap();
+                assert_eq!(viewer.await.unwrap().unwrap()["accepted"], true);
+            } else {
+                assert!(result.is_err());
+                drop(s);
+                assert!(viewer.await.unwrap().is_err());
             }
-        });
-        let (mut peer, _) = listener.accept().await.unwrap();
-        assert_eq!(
-            read_offer(&mut peer).await.unwrap()["sdp"],
-            "x".repeat(24000)
-        );
-        send.await.unwrap();
-        for headers in [
-            "Content-Length: 65537",
-            "Origin: https://example.org\r\nContent-Length: 2",
-        ] {
-            let mut stream = TcpStream::connect(addr).await.unwrap();
-            stream
-                .write_all(format!("POST /pair HTTP/1.1\r\n{headers}\r\n\r\n{{}}").as_bytes())
-                .await
-                .unwrap();
-            stream.shutdown().await.unwrap();
-            let (mut peer, _) = listener.accept().await.unwrap();
-            assert!(read_offer(&mut peer).await.is_none());
         }
+    }
+
+    #[tokio::test]
+    async fn reject_plaintext_and_oversized_packets() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut viewer = TcpStream::connect(listener.local_addr().unwrap())
+            .await
+            .unwrap();
+        let (mut peer, _) = listener.accept().await.unwrap();
+        viewer.write_all(b"POST ").await.unwrap();
+        assert!(handshake(&mut peer, "123456789", false).await.is_err());
+        let (a, b) = tokio::join!(
+            handshake(&mut viewer, "123456789", true),
+            handshake(&mut peer, "123456789", false)
+        );
+        let _ = a.unwrap();
+        viewer.write_u32(u32::MAX).await.unwrap();
+        assert!(read_frame(&mut peer, &b.unwrap(), OFFER).await.is_err());
     }
 
     #[tokio::test]

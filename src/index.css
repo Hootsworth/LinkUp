@@ -255,3 +255,6 @@ body:has(#screen-remote-view.active) .workspace { padding: 0 }
   #screen-settings .panel { max-height: calc(100vh - 86px) }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+
+#desktop-warning, #desktop-paused { background: #fff3d9; color: #704606; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4 }
+#desktop-paused { position: absolute; z-index: 12; top: 72px; left: 50%; transform: translateX(-50%); max-width: 90%; pointer-events: none }

@@ -7,7 +7,7 @@ const path = require("node:path");
 async function test() {
   const localRelay = !!process.env.TEST_TURN_URL;
   const provider = process.env.TEST_PROVIDER;
-  if (provider && !["express", "turnix"].includes(provider)) throw Error("Expected express or turnix");
+  if (provider && provider !== "turnix") throw Error("Expected turnix");
   const forced = localRelay || !!process.env.TEST_FORCE_RELAY || !!provider;
   if (localRelay && (process.env.TEST_PUBLIC || process.env.TEST_SIGNAL_URL || process.env.TEST_LAN))
     throw Error("Use TEST_FORCE_RELAY for a hosted Worker, or TEST_TURN_URL for local signaling.");
@@ -32,6 +32,7 @@ async function test() {
         window.__TAURI__ = {
           event:{ listen:async () => () => {} },
           core:{invoke:async (cmd,args) => {
+            if (cmd === "desktop_state") return window.desktopState || "local";
             if (cmd === "pair_lan") return window.lanExchange(args.offer);
             if (cmd === "discover_hosts" && window.lanExchange) return ["127.0.0.1"];
             if (cmd.startsWith("send_")) calls.push([cmd,args]);
@@ -60,7 +61,7 @@ async function test() {
         });
         await page.evaluate(provider => {
           const parse = LinkProtocol.relayServers;
-          const domain = provider === "express" ? ".expressturn.com:" : ".turnix.io:";
+          const domain = ".turnix.io:";
           LinkProtocol.relayServers = raw => {
             const servers = parse(raw).map(s => ({...s, urls:s.urls.filter(u => u.includes(domain))}))
               .filter(s => s.urls.length);
@@ -185,6 +186,16 @@ async function test() {
     await host.check("#check-allow-input");
     await viewer.waitForFunction(() => controlAllowed);
     assert.equal(await host.evaluate(() => calls.length),0);
+    await host.evaluate(() => { window.desktopState = "disconnected"; });
+    await viewer.waitForFunction(() => !controlAllowed && !pausedNotice.hidden && btnTransferFile.disabled);
+    assert.equal(await host.evaluate(() => localScreenStream.getVideoTracks()[0].enabled),false);
+    await host.evaluate(() => {
+      applyControl({type:"key",keycode:65,down:true});
+      window.desktopState = "rdp";
+    });
+    await viewer.waitForFunction(() => controlAllowed && pausedNotice.hidden);
+    assert.equal(await host.evaluate(() => calls.length),0);
+    assert.ok(await host.evaluate(() => !desktopWarning.hidden && localScreenStream.getVideoTracks()[0].enabled));
     await viewer.selectOption("#shortcuts","escape");
     await host.waitForFunction(() => calls.some(([cmd,args]) => cmd === "send_key_event" && args.keycode === 27 && !args.down));
     await viewer.click("#remote-screen-video");

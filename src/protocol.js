@@ -1,13 +1,13 @@
 const LinkProtocol = (() => {
   function code() {
     const value = new Uint32Array(1);
-    do crypto.getRandomValues(value); while (value[0] >= Math.floor(2 ** 32 / 900000) * 900000);
-    return String(100000 + value[0] % 900000);
+    do crypto.getRandomValues(value); while (value[0] >= Math.floor(2 ** 32 / 900000000) * 900000000);
+    return String(100000000 + value[0] % 900000000);
   }
 
   const words = ("crane yellow sunset ocean breeze mountain forest river glacier desert cactus canyon meadow valley spring autumn winter summer canopy pebble shadow light aurora comet galaxy nebula planet crater crescent horizon summit tundra island lagoon harbor anchor compass beacon voyage safari maple pine glass oak amber cloud morning velvet delta cedar hail silver coral plum jade indigo green rose flame opal ivory birch blue stone ember rain sand grass swift robin elm golden atlas cedarwood moss mint trail hill fern solar willow grove raven pearl wave brook cave sky field lake reed shell coralwood moon dawn dove frost iris lotus polar pond pinecone ash flint beach apple leaf peach snow fox bear lion wind bell orchid echo thorn linen rust quiet tide arch bay star dawnlight dune sun kite sail copper violet owl falcon").split(" ");
   function phrase() {
-    const ids = crypto.getRandomValues(new Uint16Array(3));
+    const ids = crypto.getRandomValues(new Uint16Array(4));
     return Array.from(ids, id => words[Math.floor(id * words.length / 65536)]).join("-");
   }
 
